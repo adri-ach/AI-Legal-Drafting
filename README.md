@@ -13,3 +13,5 @@ Ported from `apps/bu7design-v2` (drafting feature) with every backend call mocke
 toggles that make the next save/upload or extraction fail, to show the error branches.
 
     pnpm install && pnpm dev
+
+Sync test: 2026-12-08.

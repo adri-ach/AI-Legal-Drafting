@@ -1,6 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Button, StatusPill, cn } from '@business-control-ui/ui';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { StatusPill, cn } from '@business-control-ui/ui';
 import quizIcon from '../../assets/editor-rail/quiz.svg';
 import flagChecks from '../../assets/goal-flag/checks.svg';
 import flagCloth from '../../assets/goal-flag/cloth.svg';
@@ -10,8 +9,15 @@ import flagPole from '../../assets/goal-flag/pole.svg';
 import { companyTarget, questionTarget } from '../../document';
 import { useFlowCopy } from '../../flow-i18n';
 import { useDraftingLanguage } from '../../i18n';
-import { usePreviewCopy } from '../../preview-i18n';
-import { SIGNING_SECTION, computeProgress, remainingRequired, sectionTarget } from '../../progress';
+import {
+  COMPANY_DATASET,
+  SIGNING_SECTION,
+  computeProgress,
+  isFieldMapped,
+  questionValue,
+  remainingRequired,
+  sectionTarget,
+} from '../../progress';
 import type { QuestionnaireInputs } from '../../store';
 import type {
   CompanyFacts,
@@ -24,22 +30,21 @@ import type {
   SigningIntent,
   Template,
 } from '../../types';
-import { CollaborationPanel } from '../preview/CollaborationPanel';
-import { DraftLayout } from '../workspace/DraftLayout';
 import {
   ChipGroup,
   ChoiceCards,
   DateControl,
   DurationControl,
   MoneyControl,
+  OptionsSelect,
   TextareaControl,
 } from '../workspace/controls/OptionControls';
 import { PartyControl } from '../workspace/controls/PartyControl';
-import { sideCard, sideCardTitle } from '../workspace/styles';
+import { BLANK_PARTY_VALUES } from '../workspace/controls/party-utils';
+import { fieldBox, sideCard, sideCardTitle } from '../workspace/styles';
 import { AccordionCard } from './AccordionCard';
 import { CompanyDetailsFields } from './CompanyDetailsCard';
 import { Pills, QuestionBlock, YesNo } from './QuestionBlock';
-import { QuestionnairePreview } from './QuestionnairePreview';
 
 export interface QuestionnaireActions {
   setAnswer: (key: string, value: string) => void;
@@ -48,7 +53,7 @@ export interface QuestionnaireActions {
   removeParty: (partyId: string) => void;
   setLanguage: (language: Locale) => void;
   setPreviewMode: (mode: PreviewMode) => void;
-  setCompanyFact: (field: EditableCompanyField, value: string) => void;
+  setCompanyFact: (field: keyof CompanyFacts, value: string) => void;
   setIntent: (key: keyof SigningIntent, value: boolean) => void;
   setInputs: (inputs: QuestionnaireInputs) => void;
 }
@@ -64,9 +69,6 @@ const REQUIRED_COMPANY: Array<keyof CompanyFacts> = [
   'courtLocation',
   'governingLaw',
 ];
-/** Rail modules locked while the questionnaire is the active step. */
-const LOCKED_MODULES = ['emeterai', 'esign', 'assistant', 'review', 'tools'] as const;
-
 const companyDone = (company: CompanyFacts) =>
   REQUIRED_COMPANY.every((field) => company[field].trim());
 
@@ -83,50 +85,46 @@ function reveal(target: string) {
 }
 
 /**
- * Questionnaire step (Figma 1206:1464), laid out like the editor: a disabled formatting
- * toolbar, the module rail with Tools showing the questionnaire, and the template preview.
- * Each section is an accordion card; cards with unanswered questions start open.
+ * Questionnaire module (Figma 1206:1464) in the editor's left column. Answers fill the document
+ * as they are typed. Each section is an accordion card; cards with unanswered questions start open.
  */
-export function Questionnaire({
+export function QuestionnairePanel({
   template,
   draft,
   actions,
-  onGenerate,
-  onSkip,
-  focusTarget,
-  viewSwitch,
-  templateView,
+  focus,
+  onActiveTarget,
 }: {
   template: Template;
   draft: Draft;
   actions: QuestionnaireActions;
-  /** "Template | My Draft" switch beside the toolbar; only drafts made from a library template. */
-  viewSwitch?: ReactNode;
-  /** The Template tab, shown in place of the questionnaire while selected. */
-  templateView?: ReactNode;
-  /** Question or company field to open on, when arriving from a value in the editor. */
-  focusTarget?: string;
-  /** Generate the draft; enabled once every required answer is in and every card confirmed. */
-  onGenerate: () => void;
-  /** Leave for the editor without generating. */
-  onSkip: () => void;
+  /** Question or company field to open on, when arriving from a value in the document. */
+  focus?: { target: string; nonce: number } | null;
+  /** The input being filled, so the document can highlight its clauses. */
+  onActiveTarget: (target: string | null) => void;
 }) {
   const { copy, locale } = useFlowCopy();
   const { copy: base } = useDraftingLanguage();
-  const { copy: previewCopy } = usePreviewCopy();
-  const [activeTarget, setActiveTarget] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(100);
   const progress = computeProgress(template, draft);
   const remaining = remainingRequired(template, draft);
-  const optional = template.questions.filter((q) => q.tier === 'optional');
-  const essentialSections = template.sections
-    .map((section) => ({
-      section,
-      questions: template.questions.filter(
-        (q) => q.section === section.id && q.tier === 'essential',
-      ),
-    }))
-    .filter((group) => group.questions.length);
+  // A field-mapped template (one question per placeholder) gets one card per question, in
+  // template order, so the cards match its Template Fields one to one. Language stays as a
+  // workflow card outside the count; there is no signing card.
+  const mapped = isFieldMapped(template);
+  const optional = mapped ? [] : template.questions.filter((q) => q.tier === 'optional');
+  const essentialSections = mapped
+    ? template.questions.map((q) => ({
+        section: { id: q.key, title: q.label },
+        questions: [q],
+      }))
+    : template.sections
+        .map((section) => ({
+          section,
+          questions: template.questions.filter(
+            (q) => q.section === section.id && (mapped || q.tier === 'essential'),
+          ),
+        }))
+        .filter((group) => group.questions.length);
   const answeredAll = (questions: Question[]) =>
     questions.every((q) => progress.answeredKeys.has(q.key));
   const countAnswered = (questions: Question[]) =>
@@ -137,14 +135,18 @@ export function Questionnaire({
   const companyAnswered = REQUIRED_COMPANY.filter((field) => draft.company[field].trim()).length;
   // The bar sums every card, so auto-filled company details and language count toward it.
   const counts = [
-    { answered: companyAnswered, total: REQUIRED_COMPANY.length },
-    { answered: 1, total: 1 },
+    ...(mapped
+      ? []
+      : [
+          { answered: companyAnswered, total: REQUIRED_COMPANY.length },
+          { answered: 1, total: 1 },
+        ]),
     ...essentialSections.map(({ questions }) => ({
       answered: countAnswered(questions),
       total: questions.length,
     })),
     { answered: countAnswered(optional), total: optional.length },
-    { answered: signingAnswered, total: intents.length },
+    ...(mapped ? [] : [{ answered: signingAnswered, total: intents.length }]),
   ];
   const answeredCount = counts.reduce((sum, count) => sum + count.answered, 0);
   const totalCount = counts.reduce((sum, count) => sum + count.total, 0);
@@ -159,13 +161,17 @@ export function Questionnaire({
     value: string;
     cleared?: () => QuestionnaireInputs;
   }> = [
-    {
-      id: COMPANY_SECTION,
-      complete: companyDone(draft.company),
-      filled: companyDone(draft.company),
-      value: JSON.stringify(draft.company),
-      cleared: () => ({ company: emptyCompany(draft.company) }),
-    },
+    ...(mapped
+      ? []
+      : [
+          {
+            id: COMPANY_SECTION,
+            complete: companyDone(draft.company),
+            filled: companyDone(draft.company),
+            value: JSON.stringify(draft.company),
+            cleared: () => ({ company: emptyCompany(draft.company) }),
+          },
+        ]),
     {
       id: LANGUAGE_SECTION,
       complete: true,
@@ -178,7 +184,7 @@ export function Questionnaire({
       complete: answeredAll(questions),
       filled: answeredAll(questions),
       value: answersValue(questions, draft),
-      cleared: () => clearedQuestions(questions),
+      cleared: () => clearedQuestions(questions, draft),
     })),
     // Optional details can be confirmed with nothing answered.
     ...(optional.length
@@ -188,17 +194,21 @@ export function Questionnaire({
             complete: true,
             filled: answeredAll(optional),
             value: answersValue(optional, draft),
-            cleared: () => clearedQuestions(optional),
+            cleared: () => clearedQuestions(optional, draft),
           },
         ]
       : []),
-    {
-      id: SIGNING_SECTION,
-      complete: signingDone,
-      filled: signingDone,
-      value: JSON.stringify(draft.intent),
-      cleared: () => ({ intent: { esign: null, emeterai: null } }),
-    },
+    ...(mapped
+      ? []
+      : [
+          {
+            id: SIGNING_SECTION,
+            complete: signingDone,
+            filled: signingDone,
+            value: JSON.stringify(draft.intent),
+            cleared: () => ({ intent: { esign: null, emeterai: null } }),
+          },
+        ]),
   ];
   const findCard = (id: string) => cards.find((entry) => entry.id === id);
 
@@ -210,7 +220,6 @@ export function Questionnaire({
   );
   const changed = (id: string) => confirmedValues.get(id) !== findCard(id)?.value;
   const isDone = (id: string) => !changed(id) && Boolean(findCard(id)?.complete);
-  const allConfirmed = cards.every((entry) => isDone(entry.id));
 
   // Only cards still missing answers start open; answered cards stay as the user leaves them.
   const [open, setOpen] = useState<Set<string>>(
@@ -264,9 +273,11 @@ export function Questionnaire({
   const jumpTo = (target: string) => {
     const question = template.questions.find((q) => questionTarget(q.key) === target);
     const card = question
-      ? question.tier === 'optional'
+      ? question.tier === 'optional' && !mapped
         ? OPTIONAL_SECTION
-        : question.section
+        : mapped
+          ? question.key
+          : question.section
       : Object.keys(draft.company).some(
             (field) => companyTarget(field as EditableCompanyField) === target,
           )
@@ -278,10 +289,10 @@ export function Questionnaire({
 
   // Declared after the effect that collapses done cards, so an answered target's card stays open.
   useEffect(() => {
-    if (focusTarget) jumpTo(focusTarget);
-    // Runs once per target.
+    if (focus) jumpTo(focus.target);
+    // Runs once per request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusTarget]);
+  }, [focus?.nonce]);
 
   const question = (q: Question) => (
     <QuestionBlock
@@ -290,7 +301,7 @@ export function Questionnaire({
       label={q.label[locale]}
       answered={progress.answeredKeys.has(q.key)}
       required={q.tier === 'essential'}
-      onFocusTarget={setActiveTarget}
+      onFocusTarget={onActiveTarget}
     >
       <QuestionInput question={q} draft={draft} actions={actions} />
     </QuestionBlock>
@@ -299,7 +310,7 @@ export function Questionnaire({
   const card = (
     id: string,
     title: string,
-    count: { answered: number; total: number },
+    count: { answered?: number; total?: number },
     subtitle?: string,
   ) => ({
     id: sectionTarget(id),
@@ -316,37 +327,34 @@ export function Questionnaire({
     canClear: !changed(id),
   });
 
-  const leftCard = (
+  return (
     <div
       id="module-card"
       role="tabpanel"
       aria-labelledby="module-tab-questionnaire"
       className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pb-4 pr-3 [scrollbar-gutter:stable]"
     >
-      <QuestionnaireSummary
-        remaining={remaining}
-        answered={answeredCount}
-        total={totalCount}
-        canGenerate={remaining === 0 && allConfirmed}
-        onGenerate={onGenerate}
-        onSkip={onSkip}
-      />
+      <QuestionnaireSummary remaining={remaining} answered={answeredCount} total={totalCount} />
 
       <div className="flex flex-col gap-3">
-        <AccordionCard
-          {...card(COMPANY_SECTION, copy.confirmCompany, {
-            answered: companyAnswered,
-            total: REQUIRED_COMPANY.length,
-          })}
-        >
-          <CompanyDetailsFields
-            company={draft.company}
-            onChange={actions.setCompanyFact}
-            onFocusTarget={setActiveTarget}
-          />
-        </AccordionCard>
+        {!mapped && (
+          <AccordionCard
+            {...card(COMPANY_SECTION, copy.confirmCompany, {
+              answered: companyAnswered,
+              total: REQUIRED_COMPANY.length,
+            })}
+          >
+            <CompanyDetailsFields
+              company={draft.company}
+              onChange={actions.setCompanyFact}
+              onFocusTarget={onActiveTarget}
+            />
+          </AccordionCard>
+        )}
 
-        <AccordionCard {...card(LANGUAGE_SECTION, copy.languageSection, { answered: 1, total: 1 })}>
+        <AccordionCard
+          {...card(LANGUAGE_SECTION, copy.languageSection, mapped ? {} : { answered: 1, total: 1 })}
+        >
           <QuestionBlock label={copy.documentLanguage} answered required>
             <Pills
               label={copy.documentLanguage}
@@ -372,12 +380,26 @@ export function Questionnaire({
         {essentialSections.map(({ section, questions }) => (
           <AccordionCard
             key={section.id}
-            {...card(section.id, section.title[locale], {
-              answered: countAnswered(questions),
-              total: questions.length,
-            })}
+            {...card(
+              section.id,
+              section.title[locale],
+              mapped ? {} : { answered: countAnswered(questions), total: questions.length },
+              mapped && questions[0].tier === 'essential' ? copy.required : undefined,
+            )}
           >
-            {questions.map(question)}
+            {mapped
+              ? questions.map((q) => (
+                  // The card title is the question; the body is just its input.
+                  <div
+                    key={q.key}
+                    id={questionTarget(q.key)}
+                    onFocusCapture={() => onActiveTarget(questionTarget(q.key))}
+                    className="@container scroll-mt-4 pb-5 pt-3"
+                  >
+                    <QuestionInput question={q} draft={draft} actions={actions} />
+                  </div>
+                ))
+              : questions.map(question)}
           </AccordionCard>
         ))}
 
@@ -394,94 +416,78 @@ export function Questionnaire({
           </AccordionCard>
         )}
 
-        <AccordionCard
-          {...card(SIGNING_SECTION, copy.signingSection, {
-            answered: signingAnswered,
-            total: intents.length,
-          })}
-        >
-          <QuestionBlock label={copy.esignQuestion} answered={draft.intent.esign !== null} required>
-            <YesNo
-              label={copy.esignQuestion}
-              value={draft.intent.esign}
-              onChange={(value) => actions.setIntent('esign', value)}
-            />
-          </QuestionBlock>
-          <QuestionBlock
-            label={copy.emeteraiQuestion}
-            answered={draft.intent.emeterai !== null}
-            required
+        {!mapped && (
+          <AccordionCard
+            {...card(SIGNING_SECTION, copy.signingSection, {
+              answered: signingAnswered,
+              total: intents.length,
+            })}
           >
-            <YesNo
+            <QuestionBlock
+              label={copy.esignQuestion}
+              answered={draft.intent.esign !== null}
+              required
+            >
+              <YesNo
+                label={copy.esignQuestion}
+                value={draft.intent.esign}
+                onChange={(value) => actions.setIntent('esign', value)}
+              />
+            </QuestionBlock>
+            <QuestionBlock
               label={copy.emeteraiQuestion}
-              value={draft.intent.emeterai}
-              onChange={(value) => actions.setIntent('emeterai', value)}
-            />
-          </QuestionBlock>
-        </AccordionCard>
+              answered={draft.intent.emeterai !== null}
+              required
+            >
+              <YesNo
+                label={copy.emeteraiQuestion}
+                value={draft.intent.emeterai}
+                onChange={(value) => actions.setIntent('emeterai', value)}
+              />
+            </QuestionBlock>
+          </AccordionCard>
+        )}
       </div>
     </div>
-  );
-
-  return (
-    <DraftLayout
-      viewSwitch={viewSwitch}
-      override={templateView}
-      zoom={zoom}
-      onZoom={setZoom}
-      toolbarActive={null}
-      toolbarDisabled
-      rail={{
-        active: 'questionnaire',
-        onChange: () => undefined,
-        disabled: [...LOCKED_MODULES],
-      }}
-      leftCard={leftCard}
-      main={
-        <QuestionnairePreview
-          template={template}
-          draft={draft}
-          activeTarget={activeTarget}
-          answered={answeredCount}
-          total={totalCount}
-          onJump={jumpTo}
-        />
-      }
-      rightColumn={{
-        label: previewCopy.collaboration,
-        disabled: true,
-        content: (
-          <div className={cn(sideCard, 'flex max-h-full min-h-0 flex-col px-[18px] py-3')}>
-            <CollaborationPanel
-              draft={draft}
-              tab="comments"
-              selected={null}
-              onTab={() => undefined}
-              onComment={() => undefined}
-              onToggleComment={() => undefined}
-              onSaveVersion={() => undefined}
-              onDecide={() => undefined}
-            />
-          </div>
-        ),
-      }}
-    />
   );
 }
 
 /** Snapshot of a question card's answers, plus the parties when it holds a party question. */
 function answersValue(questions: Question[], draft: Draft) {
   return JSON.stringify([
-    questions.map((q) => draft.answers[q.key] ?? ''),
+    questions.map((q) =>
+      q.kind === 'company'
+        ? COMPANY_DATASET.map((field) => draft.company[field]).join('|')
+        : questionValue(q, draft),
+    ),
     questions.some((q) => q.kind === 'party') ? draft.parties : null,
   ]);
 }
 
-/** Empties a question card: its answers, and the parties when it holds a party question. */
-function clearedQuestions(questions: Question[]): QuestionnaireInputs {
+/**
+ * Empties a question card: its answers, the company facts its questions are bound to, and the
+ * parties when it holds a party question (or a question bound to the client).
+ */
+function clearedQuestions(questions: Question[], draft: Draft): QuestionnaireInputs {
+  const companyFields = questions.flatMap((q): Array<keyof CompanyFacts> =>
+    q.bind?.source === 'company'
+      ? [q.bind.field]
+      : q.kind === 'company'
+        ? [...COMPANY_DATASET]
+        : [],
+  );
+  const clearsParties = questions.some((q) => q.kind === 'party' || q.bind?.source === 'party');
   return {
-    answers: Object.fromEntries(questions.map((q) => [q.key, undefined])),
-    ...(questions.some((q) => q.kind === 'party') ? { parties: [] } : {}),
+    answers: Object.fromEntries(questions.filter((q) => !q.bind).map((q) => [q.key, undefined])),
+    ...(companyFields.length
+      ? {
+          company: {
+            ...draft.company,
+            ...Object.fromEntries(companyFields.map((field) => [field, ''])),
+          },
+        }
+      : {}),
+    ...(clearsParties ? { parties: [] } : {}),
   };
 }
 
@@ -493,16 +499,10 @@ function QuestionnaireSummary({
   remaining,
   answered,
   total,
-  canGenerate,
-  onGenerate,
-  onSkip,
 }: {
   remaining: number;
   answered: number;
   total: number;
-  canGenerate: boolean;
-  onGenerate: () => void;
-  onSkip: () => void;
 }) {
   const { copy } = useFlowCopy();
   const percent = total ? Math.round((answered / total) * 100) : 0;
@@ -546,22 +546,9 @@ function QuestionnaireSummary({
           <GoalFlag />
         </span>
       </div>
-      <p className="px-4 pt-1 text-xs leading-[1.6] text-neutral-600">{copy.questionnaireIntro}</p>
-      <div className="flex gap-1 px-4 pb-4 pt-2">
-        <Button size="sm" variant="outline-dark" onClick={onSkip} className="shrink-0 text-xs">
-          {copy.skipToEditor}
-        </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={onGenerate}
-          disabled={!canGenerate}
-          className="flex-1 bg-neutral-900 text-xs hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-[#bdbdbd] disabled:opacity-100"
-        >
-          <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-          {copy.confirmAndGenerate}
-        </Button>
-      </div>
+      <p className="px-4 pb-4 pt-1 text-xs leading-[1.6] text-neutral-600">
+        {copy.questionnaireIntro}
+      </p>
     </section>
   );
 }
@@ -599,6 +586,15 @@ function GoalFlag() {
   );
 }
 
+const INPUT_PROPS = {
+  text: { type: 'text' },
+  number: { type: 'number', inputMode: 'decimal' },
+  percent: { type: 'number', inputMode: 'decimal', min: 0, max: 100 },
+  email: { type: 'email', placeholder: 'name@company.com' },
+  phone: { type: 'tel', placeholder: '+62' },
+  id_number: { type: 'text', inputMode: 'numeric' },
+} as const;
+
 function QuestionInput({
   question,
   draft,
@@ -608,9 +604,21 @@ function QuestionInput({
   draft: Draft;
   actions: QuestionnaireActions;
 }) {
-  const value = draft.answers[question.key] ?? '';
-  const onChange = (next: string) => actions.setAnswer(question.key, next);
+  const { locale } = useFlowCopy();
+  const value = questionValue(question, draft);
+  const bind = question.bind;
+  const onChange = (next: string) => {
+    if (bind?.source === 'company') return actions.setCompanyFact(bind.field, next);
+    if (bind?.source === 'party') {
+      const first = draft.parties[0];
+      if (first) return actions.updateParty(first.id, { [bind.field]: next });
+      return actions.addParty({ ...BLANK_PARTY_VALUES, [bind.field]: next });
+    }
+    actions.setAnswer(question.key, next);
+  };
   switch (question.kind) {
+    case 'company':
+      return <CompanyDataset company={draft.company} onChange={actions.setCompanyFact} />;
     case 'party':
       return (
         <PartyControl
@@ -637,7 +645,64 @@ function QuestionInput({
       return <DurationControl question={question} value={value} onChange={onChange} />;
     case 'cards':
       return <ChoiceCards question={question} value={value} onChange={onChange} />;
+    case 'options':
+      return <OptionsSelect question={question} value={value} onChange={onChange} />;
     case 'chips':
       return <ChipGroup question={question} value={value} onChange={onChange} />;
+    case 'address':
+      return (
+        <textarea
+          rows={3}
+          aria-label={question.label[locale]}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={fieldBox}
+        />
+      );
+    default:
+      return (
+        <input
+          {...INPUT_PROPS[question.kind]}
+          aria-label={question.label[locale]}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={fieldBox}
+        />
+      );
   }
+}
+
+/** Company dataset block: the company profile facts the document quotes, editable per draft. */
+function CompanyDataset({
+  company,
+  onChange,
+}: {
+  company: CompanyFacts;
+  onChange: (field: keyof CompanyFacts, value: string) => void;
+}) {
+  const { copy } = useFlowCopy();
+  const labels = copy.companyDataset;
+  return (
+    <div className="flex flex-col gap-3">
+      {COMPANY_DATASET.map((field) => (
+        <label key={field} className="flex flex-col gap-1.5">
+          <span className="text-xs text-neutral-600">{labels[field]}</span>
+          {field === 'address' ? (
+            <textarea
+              rows={3}
+              className={fieldBox}
+              value={company[field]}
+              onChange={(event) => onChange(field, event.target.value)}
+            />
+          ) : (
+            <input
+              className={fieldBox}
+              value={company[field]}
+              onChange={(event) => onChange(field, event.target.value)}
+            />
+          )}
+        </label>
+      ))}
+    </div>
+  );
 }

@@ -7,7 +7,14 @@ import type { NpwpConflicts } from '../../progress';
 import { escapeHtml, hasFormatting, htmlToText, sanitizeClauseHtml } from '../../rich-text';
 import type { ClauseEdit, ClauseStyle, Draft, EditMode, Locale, Template } from '../../types';
 import { Clause } from '../document/Clause';
-import { BLOCK_CLASS, clausePlainText, editKey, expandRows, type Row } from '../document/paper';
+import {
+  BLOCK_CLASS,
+  clausePlainText,
+  editKey,
+  expandRows,
+  rowTargets,
+  type Row,
+} from '../document/paper';
 import type { SelectedClause } from './assistant';
 
 /** What the formatting toolbar works on: the clause being edited. */
@@ -42,6 +49,8 @@ interface EditableDocumentProps {
   activateRequest?: number;
   /** Rendered under the page, inside the paper card. */
   footer?: ReactNode;
+  /** The questionnaire input being filled: its clauses are highlighted and scrolled to. */
+  activeTarget?: string | null;
 }
 
 /** Marks the formatting toolbar; focus moving there keeps the clause in edit mode. */
@@ -87,6 +96,7 @@ export function EditableDocument({
   onActiveClause,
   activateRequest,
   footer,
+  activeTarget,
 }: EditableDocumentProps) {
   const { copy } = usePreviewCopy();
   const { copy: draftingCopy } = useDraftingLanguage();
@@ -95,6 +105,23 @@ export function EditableDocument({
   const langs: Locale[] =
     draft.previewMode === 'bilingual' ? [primary, primary === 'id' ? 'en' : 'id'] : [primary];
   const rows = expandRows(template, draft, conflicts);
+  const highlighted = new Set(
+    activeTarget
+      ? rows
+          .filter((row) => rowTargets(row, template, draft, primary).has(activeTarget))
+          .map((row) => row.key)
+      : [],
+  );
+  const firstHighlighted = rows.find((row) => highlighted.has(row.key))?.key;
+
+  // Only when the focus moves, not on every keystroke.
+  useEffect(() => {
+    if (!firstHighlighted) return;
+    document
+      .getElementById(`row-${firstHighlighted}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTarget]);
 
   // The toolbar asked for a clause: open the selected one, else the first editable clause.
   useEffect(() => {
@@ -105,7 +132,12 @@ export function EditableDocument({
     const key = editKey(row, primary);
     const text =
       draft.edits[key]?.text ??
-      clausePlainText(row.block[primary], { template, draft, lang: primary, party: row.party });
+      clausePlainText(row.block[primary], {
+        template,
+        draft,
+        lang: primary,
+        party: row.party,
+      });
     onSelect({ rowKey: row.key, editKey: key, lang: primary, text });
     setEditing(key);
     // Runs once per request.
@@ -239,7 +271,7 @@ export function EditableDocument({
                   className={cn(
                     '-mx-3 rounded px-3 transition-colors',
                     langs.length > 1 && 'grid grid-cols-2 gap-6',
-                    selected?.rowKey === row.key
+                    selected?.rowKey === row.key || highlighted.has(row.key)
                       ? 'bg-progress-50'
                       : suggestionId
                         ? 'bg-warning-50'

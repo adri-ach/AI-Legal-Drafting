@@ -1,20 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  ArrowDown,
-  ArrowUp,
   Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   CircleCheck,
-  Ellipsis,
-  EllipsisVertical,
   FilePenLine,
   FileSignature,
-  Folder,
   MessagesSquare,
   PenLine,
   Send,
@@ -23,19 +13,11 @@ import {
   Stamp,
   Upload,
 } from 'lucide-react';
-import { FileGenericIcon, FilePdfIcon, FileWordIcon } from '@business-control-ui/ui';
-import { useHeaderStore } from '@/stores/header-store';
 
 /**
  * Prototype views for Figma "Document-Automation" → "Onboarding" (node 1494:16994): the
- * first-time onboarding, the My Documents empty state and the document list after an upload.
+ * first-time onboarding and the My Documents empty state.
  */
-
-export interface RepositoryDocument {
-  name: string;
-  file: Blob;
-  uploadedAt: Date;
-}
 
 const highlights = [
   'Draft and review documents with AI',
@@ -239,128 +221,6 @@ export function EmptyView({ onUpload }: { onUpload: () => void }) {
     >
       <Hero onUpload={onUpload} stacked />
       <WorkflowIllustration compact />
-    </main>
-  );
-}
-
-const iconFor = (name: string) =>
-  /\.pdf$/i.test(name) ? FilePdfIcon : /\.docx?$/i.test(name) ? FileWordIcon : FileGenericIcon;
-
-const pad = (value: number) => String(value).padStart(2, '0');
-const formatDate = (date: Date) =>
-  `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
-const PILL =
-  'flex h-8 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50';
-const HEAD = 'border-b border-r border-neutral-200 bg-neutral-50 px-4 py-3 text-left font-medium';
-const CELL = 'border-b border-neutral-200 px-4 py-2';
-
-export function DocumentsView({
-  documents,
-  onUpload,
-  onOpen,
-}: {
-  documents: RepositoryDocument[];
-  onUpload: () => void;
-  onOpen: (index: number) => void;
-}) {
-  const email = useHeaderStore((s) => s.user?.email);
-  const count = documents.length;
-  const columns = [
-    { label: 'Name', icon: ArrowUp },
-    { label: 'Status', icon: EllipsisVertical },
-    { label: 'Created', icon: ArrowUp },
-    { label: 'Last modified', icon: ArrowDown },
-  ];
-  return (
-    <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
-        <p className="text-sm font-medium">My Documents</p>
-        <div className="flex gap-2">
-          <button type="button" className={PILL}>
-            <Folder className="size-4" aria-hidden />
-            Add Folder
-          </button>
-          <button type="button" onClick={onUpload} className={PILL}>
-            <Upload className="size-4" aria-hidden />
-            Upload Document
-          </button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm text-neutral-700">
-          <thead>
-            <tr>
-              <th className={`${HEAD} w-12`}>
-                <input type="checkbox" aria-label="Select all" />
-              </th>
-              {columns.map(({ label, icon: Icon }) => (
-                <th key={label} className={HEAD}>
-                  <span className="flex items-center justify-between gap-2 whitespace-nowrap">
-                    {label}
-                    <Icon className="size-4 text-neutral-500" aria-hidden />
-                  </span>
-                </th>
-              ))}
-              <th className={`${HEAD} w-16 border-r-0`}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documents.map((doc, index) => {
-              const Icon = iconFor(doc.name);
-              return (
-                <tr key={doc.name} className="hover:bg-neutral-50">
-                  <td className={CELL}>
-                    <input type="checkbox" aria-label={`Select ${doc.name}`} />
-                  </td>
-                  <td className={CELL}>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(index)}
-                      className="flex items-center gap-2 text-left font-medium hover:underline"
-                    >
-                      <Icon className="size-5 shrink-0" aria-hidden />
-                      {doc.name}
-                    </button>
-                  </td>
-                  <td className={CELL}>-</td>
-                  {['created', 'modified'].map((column) => (
-                    <td key={column} className={CELL}>
-                      <span className="block font-medium">{email}</span>
-                      <span className="block text-xs text-neutral-500">
-                        {formatDate(doc.uploadedAt)}
-                      </span>
-                    </td>
-                  ))}
-                  <td className={CELL}>
-                    <button type="button" aria-label={`Actions for ${doc.name}`}>
-                      <Ellipsis className="size-4" aria-hidden />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-6 py-3 text-xs text-neutral-500">
-        <span className="flex items-center gap-3">
-          Rows per page
-          <span className="flex items-center gap-3 rounded-full border border-neutral-200 px-3 py-1.5 text-neutral-800">
-            10 <ChevronDown className="size-4" aria-hidden />
-          </span>
-        </span>
-        <span>
-          1 to {count} of {count}
-        </span>
-        <span className="flex items-center gap-3">
-          <ChevronsLeft className="size-4 text-neutral-300" aria-hidden />
-          <ChevronLeft className="size-4 text-neutral-300" aria-hidden />
-          Page 1 of 1
-          <ChevronRight className="size-4 text-neutral-300" aria-hidden />
-          <ChevronsRight className="size-4 text-neutral-300" aria-hidden />
-        </span>
-      </div>
     </main>
   );
 }

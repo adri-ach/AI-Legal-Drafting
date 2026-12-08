@@ -1,8 +1,14 @@
 # AI Legal Drafting – flow prototype
 
 Starts on the Document Repository, following "Onboarding" (1494:16994): the first-time
-onboarding (`#/document-repository`) and the empty state (`?view=empty`), then upload, the document
-list and the PDF / Word preview. Their Create Draft buttons open the drafting onboarding.
+onboarding (`#/document-repository`) and the empty state (`?view=empty`). Their Create Draft
+buttons open the drafting onboarding.
+
+My Documents (`?view=documents`, or Flow row **0c**) repeats document-repository's interactions on
+in-memory mock data (`src/prototype/vault/`): Drive-style upload (button or drag and drop, progress
+tray, Replace / Keep both, retry), folders, sort, status filter, pagination, bulk actions, move,
+remove, update, preview, search and share with a partner. Data resets on reload. e-Sign, e-Meterai,
+Compliance, Business Partner and Project documents are not part of it.
 
 Clickable prototype of Figma "Document-Automation": "Onboarding to Draft Creation" (1346:11076:
 rows 1, 2a, 2b, 2c) and "Create Template to Draft Creation" (1460:9175: rows 3a review, 3b skip

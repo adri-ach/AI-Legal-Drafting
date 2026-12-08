@@ -15,7 +15,14 @@ const CENTERED: ReadonlySet<DocBlock['type']> = new Set(['title', 'center']);
 const FIELD_TYPE: Partial<Record<QuestionKind, TemplateFieldType>> = {
   date: 'date',
   money: 'money',
-  duration: 'number',
+  duration: 'period',
+  number: 'number',
+  percent: 'percent',
+  email: 'email',
+  phone: 'phone',
+  address: 'address',
+  id_number: 'id_number',
+  options: 'options',
 };
 
 const COMPANY_BINDING: Record<string, 'name' | 'address' | 'npwp'> = {
@@ -24,13 +31,24 @@ const COMPANY_BINDING: Record<string, 'name' | 'address' | 'npwp'> = {
   companyNpwp: 'npwp',
 };
 
+const PARTY_BINDING: Record<
+  string,
+  'name' | 'address' | 'npwp' | 'representativeName' | 'representativeTitle'
+> = {
+  partyName: 'name',
+  partyAddress: 'address',
+  partyNpwp: 'npwp',
+  partySignatory: 'representativeName',
+  partySignatoryTitle: 'representativeTitle',
+};
+
 /** `companyName` → `company_name`, the placeholder style document-automation templates use. */
 export const placeholderKey = (token: string) =>
   token.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
 const capitalize = (value: string) => value.replace(/(^|\s)\S/g, (char) => char.toUpperCase());
 
-function blockHtml(block: DocBlock) {
+export function blockHtml(block: DocBlock) {
   const body = parseClause(block.id)
     .map((segment) => {
       const text =
@@ -42,15 +60,39 @@ function blockHtml(block: DocBlock) {
   return `<p${align}>${BOLD.has(block.type) ? `<strong>${body}</strong>` : body}</p>`;
 }
 
-function fieldFor(token: string, question: Question | undefined): TemplateField {
-  const label = TOKEN_LABELS[token]?.id ?? question?.label.id ?? token;
-  const binding = COMPANY_BINDING[token];
+/**
+ * The Template Fields card for a placeholder. For a field-mapped template (its questions carry
+ * `bind`) the card mirrors its question exactly — same label, required flag and section — so the
+ * template page and the questionnaire list the same items.
+ */
+export function fieldFor(
+  token: string,
+  question: Question | undefined,
+  group?: string,
+): TemplateField {
+  const mirrored = Boolean(group && question);
+  const label = mirrored
+    ? question!.label.en
+    : capitalize(TOKEN_LABELS[token]?.en ?? question?.label.en ?? token);
+  // A value read from a record (your company, the client) is a dataset field with its source.
+  const binding: TemplateField['binding'] | undefined = COMPANY_BINDING[token]
+    ? { source: 'company', field: COMPANY_BINDING[token] }
+    : PARTY_BINDING[token]
+      ? { source: 'party', role: 'client', field: PARTY_BINDING[token] }
+      : undefined;
+  const dataset = Boolean(binding);
   return {
     key: placeholderKey(token),
-    label: capitalize(label),
-    type: (question && FIELD_TYPE[question.kind]) ?? 'text',
-    ...(question?.tier === 'essential' ? { required: true } : {}),
-    ...(binding ? { binding: { source: 'company' as const, field: binding } } : {}),
+    label,
+    type: dataset
+      ? 'dataset'
+      : ((question && FIELD_TYPE[question.kind]) ??
+        (token.endsWith('Address') ? 'address' : 'text')),
+    ...(question?.tier === 'essential' ? { required: true } : mirrored ? { required: false } : {}),
+    ...(binding ? { binding } : {}),
+    ...(question?.kind === 'options' && !dataset
+      ? { options: (question.options ?? []).map((option) => option.label.en) }
+      : {}),
   };
 }
 
@@ -75,6 +117,32 @@ export function templateFromFixture(templateId: string, name?: string): Generate
         .flatMap((segment) => (segment.kind === 'token' ? [segment.id] : [])),
     ),
   ];
+  // A field-mapped template lists its fields in questionnaire order, one per question.
+  const mapped = fixture.questions.some((question) => question.bind);
+  const sectionTitle = (question: Question | undefined) =>
+    mapped
+      ? fixture.sections.find((section) => section.id === question?.section)?.title.en
+      : undefined;
+  // Dataset blocks: one field for every placeholder a record fills (company_*, party_*).
+  const allTokens = [...tokens];
+  const members = (question: Question | undefined) =>
+    question?.kind === 'company' || question?.kind === 'party'
+      ? allTokens.filter((token) => token !== question.key && token.startsWith(question.kind))
+      : [];
+  if (mapped) {
+    const inDocument = new Set(tokens);
+    const asked = fixture.questions.filter(
+      (question) => inDocument.has(question.key) || members(question).length > 0,
+    );
+    const covered = new Set(asked.flatMap(members));
+    const askedKeys = new Set(asked.map((question) => question.key));
+    tokens.splice(
+      0,
+      tokens.length,
+      ...asked.map((question) => question.key),
+      ...tokens.filter((token) => !askedKeys.has(token) && !covered.has(token)),
+    );
+  }
   const label = DOC_TYPE_GROUPS.flatMap((group) => group.docTypes).find(
     (type) => type.id === fixture.docTypeId,
   )?.label.id;
@@ -84,11 +152,23 @@ export function templateFromFixture(templateId: string, name?: string): Generate
     docTypeId: fixture.docTypeId,
     templateId: fixture.id,
     html: blocks.map(blockHtml).join('\n'),
-    fields: tokens.map((token) =>
-      fieldFor(
-        token,
-        fixture.questions.find((question) => question.key === token),
-      ),
-    ),
+    fields: tokens.map((token) => {
+      const question = fixture.questions.find((q) => q.key === token);
+      const filled = mapped ? members(question) : [];
+      if (question && filled.length) {
+        return {
+          key: placeholderKey(token),
+          label: question.label.en,
+          type: 'dataset' as const,
+          required: question.tier === 'essential',
+          binding: {
+            source: 'dataset' as const,
+            dataset: question.kind === 'company' ? ('company' as const) : ('partners' as const),
+          },
+          members: filled.map(placeholderKey),
+        };
+      }
+      return fieldFor(token, question, sectionTitle(question));
+    }),
   };
 }

@@ -22,7 +22,7 @@ import {
 } from '../billing';
 import { documentLines } from '../export';
 import { findFolder } from '../fixtures/folders';
-import { findTemplate } from '../fixtures/templates';
+import { draftTemplate } from '../template-definition';
 import { useDraftingLanguage } from '../i18n';
 import { waitForAi } from '../mock-ai';
 import { pdfFileName } from '../repository';
@@ -45,7 +45,7 @@ export function StampPage({ draftId }: { draftId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const draft = useDraftingStore((s) => s.drafts[draftId]);
-  const template = findTemplate(draft?.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   const status = useEmeteraiStatus();
   useCrossTabBilling();
 

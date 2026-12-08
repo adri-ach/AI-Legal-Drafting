@@ -5,17 +5,17 @@ import { useFlowCopy } from '../../flow-i18n';
 
 interface GenerateConfirmDialogProps {
   open: boolean;
-  /** What the questionnaire produces; only drafts today. */
-  kind: 'draft' | 'template';
-  /** AI tokens left before this generation. */
+  /** `extract` finds a template's placeholders; `draft` generates a document. */
+  kind: 'draft' | 'extract';
+  /** AI tokens left before this action. */
   balance: number;
   onCancel: () => void;
   onConfirm: (dontShowAgain: boolean) => void;
 }
 
 /**
- * Asked before "Confirm All Answers" runs the AI: generating deducts tokens. "Don't show this
- * again" only takes effect when the user confirms.
+ * Asked before an AI action: extracting placeholders or generating a document deducts tokens.
+ * "Don't show this again" only takes effect when the user confirms.
  */
 export function GenerateConfirmDialog({
   open,
@@ -31,7 +31,7 @@ export function GenerateConfirmDialog({
     <DialogShell
       open={open}
       onOpenChange={(next) => !next && onCancel()}
-      title={copy.generateConfirmTitle}
+      title={kind === 'extract' ? copy.extractConfirmTitle : copy.generateConfirmTitle}
       closeLabel={copy.cancelAction}
       maxWidth="480px"
       contentClassName="rounded-lg"
@@ -56,7 +56,8 @@ export function GenerateConfirmDialog({
             <button
               type="button"
               onClick={() => onConfirm(dontShowAgain)}
-              className="rounded-infinite focus-visible:ring-brand-600 flex h-10 shrink-0 items-center gap-2 whitespace-nowrap bg-neutral-900 px-5 text-sm font-medium text-white outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-offset-2"
+              disabled={balance <= 0}
+              className="rounded-infinite focus-visible:ring-brand-600 flex h-10 shrink-0 items-center gap-2 whitespace-nowrap bg-neutral-900 px-5 text-sm font-medium text-white outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
             >
               <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
               {copy.confirmGenerate}
@@ -67,7 +68,9 @@ export function GenerateConfirmDialog({
     >
       <div className="flex flex-col gap-4 px-6 text-sm leading-[1.6] text-neutral-600">
         <p className="text-neutral-800">
-          {copy.generateConfirmBody(kind)} {copy.generateConfirmDeduct}
+          {kind === 'extract'
+            ? copy.extractConfirmBody
+            : `${copy.generateConfirmBody} ${copy.generateConfirmDeduct}`}
         </p>
         <div className="from-brand-accent/15 via-brand-secondary/10 border-brand-accent/15 flex items-center justify-between gap-4 rounded-lg border bg-gradient-to-r to-white px-4 py-3.5">
           <span className="flex items-center gap-2.5 font-medium text-neutral-800">
@@ -80,6 +83,11 @@ export function GenerateConfirmDialog({
             {copy.tokensCount(balance)}
           </span>
         </div>
+        {balance <= 0 && (
+          <p role="alert" className="text-error-600">
+            {copy.noTokensLeft}
+          </p>
+        )}
       </div>
     </DialogShell>
   );

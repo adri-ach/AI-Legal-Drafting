@@ -41,18 +41,17 @@ export const useQuotaStore = create<QuotaState>()(
   ),
 );
 
-/** Mock AI-token balance: generating a draft from the questionnaire costs 1 token. */
+/**
+ * Mock AI-token balance: extracting a template's placeholders or generating a document spends
+ * tokens; answering the questionnaire is free.
+ */
 interface AiTokenState {
   tokens: number;
-  /** The generation that just finished, for the editor's "Your Draft is ready" alert. Not persisted. */
-  lastGeneration: { draftId: string; used: number } | null;
-  /** Charges a generation and remembers it for the editor. */
-  charge: (draftId: string, used: number) => void;
-  clearLastGeneration: () => void;
+  spend: (count: number) => void;
 }
 
-/** Mock cost of one questionnaire generation; the real count comes from the backend later. */
-export const GENERATION_COST = 1;
+/** Mock cost of one AI action; the real count comes from the backend later. */
+export const AI_ACTION_COST = 1;
 
 export const AI_TOKEN_STORAGE_KEY = 'bu7design-v2-ai-tokens';
 
@@ -60,13 +59,7 @@ export const useAiTokenStore = create<AiTokenState>()(
   persist(
     (set) => ({
       tokens: 10,
-      lastGeneration: null,
-      charge: (draftId, used) =>
-        set((state) => ({
-          tokens: Math.max(0, state.tokens - used),
-          lastGeneration: { draftId, used },
-        })),
-      clearLastGeneration: () => set({ lastGeneration: null }),
+      spend: (count) => set((state) => ({ tokens: Math.max(0, state.tokens - count) })),
     }),
     {
       name: AI_TOKEN_STORAGE_KEY,

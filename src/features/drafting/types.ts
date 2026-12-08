@@ -1,3 +1,4 @@
+import type { TemplateDefinition } from './template-definition';
 import type { TemplateField } from '@da/features/templates/types';
 export type Locale = 'en' | 'id';
 
@@ -32,7 +33,26 @@ export interface LocalizedDocTypeGroup {
 // Questionnaire (page 2, left column)
 // ---------------------------------------------------------------------------
 
-export type QuestionKind = 'party' | 'textarea' | 'money' | 'chips' | 'cards' | 'date' | 'duration';
+export type QuestionKind =
+  | 'party'
+  /** Dataset block: the company facts the document quotes, filled from the company profile. */
+  | 'company'
+  | 'textarea'
+  | 'money'
+  | 'chips'
+  | 'cards'
+  /** Dropdown of preset options, ending with "Other" for a value typed in. */
+  | 'options'
+  | 'date'
+  | 'duration'
+  // Plain inputs for a template field's type.
+  | 'text'
+  | 'number'
+  | 'percent'
+  | 'email'
+  | 'phone'
+  | 'address'
+  | 'id_number';
 
 export type DurationUnit = 'day' | 'week' | 'month' | 'year';
 
@@ -69,7 +89,16 @@ export interface Question {
   undecidable?: boolean;
   /** Standard wording shown in the document while an optional question is unanswered. */
   standard?: Text;
+  /**
+   * Where the answer lives when it isn't in `draft.answers`: a company fact, or a field of the
+   * first counterparty. Lets every `{{placeholder}}` be its own question (one field = one question).
+   */
+  bind?: QuestionBinding;
 }
+
+export type QuestionBinding =
+  | { source: 'company'; field: keyof CompanyFacts }
+  | { source: 'party'; field: Exclude<keyof Party, 'id' | 'partnerId'> };
 
 export interface QuestionSection {
   id: string;
@@ -78,6 +107,8 @@ export interface QuestionSection {
 
 /** One rendered paragraph of the document. Text carries `{{token}}` and `**bold**` markup. */
 export interface DocBlock {
+  /** Stable row key once a template has been edited; defaults to the block's position. */
+  key?: string;
   type: 'title' | 'center' | 'heading' | 'sub' | 'p';
   id: string;
   en: string;
@@ -139,12 +170,7 @@ export interface CompanyFacts {
 
 /** The company facts the right-hand panel lets the user confirm or edit. */
 export type EditableCompanyField =
-  | 'businessName'
-  | 'docRef'
-  | 'signingPlace'
-  | 'taxHandling'
-  | 'courtLocation'
-  | 'governingLaw';
+  'businessName' | 'docRef' | 'signingPlace' | 'taxHandling' | 'courtLocation' | 'governingLaw';
 
 /**
  * `questionnaire` — created after the AI prepared the questions, not yet generated, so it is
@@ -328,6 +354,8 @@ export interface Draft {
    * uploads, and drafts created before it was recorded.
    */
   sourceTemplate?: SourceTemplate;
+  /** The template's paragraphs and fields as they were at publish. */
+  definition?: TemplateDefinition;
   /** Generated from an AI Draft prompt and not yet saved to the library. */
   generatedTemplate?: GeneratedTemplate;
   /** Only the template exists so far: My Draft opens once "Use This Template" is clicked. */
@@ -362,5 +390,4 @@ export const UNDECIDED = '__undecided';
 export const OTHER_PREFIX = '__other:';
 
 export type TokenSegment =
-  | { kind: 'text'; text: string; bold: boolean }
-  | { kind: 'token'; id: string; bold: boolean };
+  { kind: 'text'; text: string; bold: boolean } | { kind: 'token'; id: string; bold: boolean };

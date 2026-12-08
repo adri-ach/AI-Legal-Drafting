@@ -26,11 +26,16 @@ declare module '@da/features/templates/types' {
     | 'email'
     | 'phone'
     | 'address'
-    | 'id_number';
+    | 'id_number'
+    | 'dataset'
+    | 'options'
+    | 'period';
   export type TemplateFieldBinding =
     | { source: 'manual' }
     | { source: 'company'; field: 'name' | 'address' | 'npwp' }
     | { source: 'questionnaire'; key: string }
+    /** A dataset block: one record (your company, a business partner) fills its members. */
+    | { source: 'dataset'; dataset: 'company' | 'partners' }
     | {
         source: 'party';
         role: string;
@@ -52,6 +57,10 @@ declare module '@da/features/templates/types' {
     binding?: TemplateFieldBinding;
     sampleValue?: string;
     paragraphIds?: string[];
+    /** A `dataset` field: the placeholders one record (e.g. a business partner) fills. */
+    members?: string[];
+    /** An `options` field: the preset choices, in order; an "Other" free-text choice always follows. */
+    options?: string[];
   }
   export interface ImportDiagnostic {
     paragraphId?: string;

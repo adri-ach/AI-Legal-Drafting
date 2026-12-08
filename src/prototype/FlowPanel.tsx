@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ChevronUp, Play, Workflow, X } from 'lucide-react';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { ChevronDown, ChevronUp, Play, Upload, Workflow, X } from 'lucide-react';
 import { GOVERNING_LAWS } from '@/features/drafting/fixtures/doc-types';
 import { TEMPLATES } from '@/features/drafting/fixtures/templates';
 import { useDraftingStore } from '@/features/drafting/store';
 import { useHeaderStore } from '@/stores/header-store';
 import { usePrototypeStore, type Failure } from './prototype-store';
+import { sampleFiles } from './vault/files';
+import { useUploadStore } from './vault/upload-store';
+import { useVaultStore } from './vault/vault-store';
 
 const START_GUIDE_KEY = 'bu7.drafting.startGuideDismissed';
 
-type Launch = 'onboarding' | 'empty' | 'home' | 'first' | 'achilles' | 'templates' | 'questionnaire' | 'editor';
+type Launch = 'onboarding' | 'empty' | 'vault' | 'home' | 'first' | 'achilles' | 'templates' | 'questionnaire' | 'editor';
 const CONFIRM_KEY = 'bu7.drafting.generateConfirmDismissed';
 
 interface FlowRow {
@@ -19,7 +22,8 @@ interface FlowRow {
   steps: string[];
   branches: string[];
   failures?: Array<{ failure: Failure; label: string }>;
-  sampleToggle?: boolean;
+  /** Offers the "upload sample files" button. */
+  sampleUpload?: boolean;
 }
 
 /** Rows follow Figma "Document-Automation": nodes 1346:11076 and 1460:9175, then the editor. */
@@ -30,13 +34,14 @@ const ROWS: FlowRow[] = [
     launch: 'onboarding',
     steps: [
       'Onboarding (Figma 1494:16995)',
-      '“Upload New Document” opens the dialog',
-      'Click the dropzone to add a sample file, then Upload',
-      'My Documents lists the file',
-      'Click the file to preview it',
+      '“Upload New Document”, or drag files onto the page',
+      'The upload tray shows progress bottom-right',
+      'My Documents lists the files',
+      'Click a file to preview it',
     ],
     branches: ['“Create Draft Document” opens the first-time drafting onboarding'],
-    sampleToggle: true,
+    sampleUpload: true,
+    failures: [{ failure: 'vaultUpload', label: 'Make the next upload fail (Retry)' }],
   },
   {
     id: 'empty',
@@ -44,13 +49,30 @@ const ROWS: FlowRow[] = [
     launch: 'empty',
     steps: [
       'My Documents empty state (Figma 1495:24296)',
-      '“Upload New Document” opens the dialog',
-      'Click the dropzone to add a sample file, then Upload',
-      'My Documents lists the file',
-      'Click the file to preview it',
+      '“Upload New Document”, or drag files onto the page',
+      'The upload tray shows progress bottom-right',
+      'My Documents lists the files',
     ],
     branches: ['“Create Draft Document” or the “Draft Document” card opens drafting'],
-    sampleToggle: true,
+    sampleUpload: true,
+    failures: [{ failure: 'vaultUpload', label: 'Make the next upload fail (Retry)' }],
+  },
+  {
+    id: 'vault',
+    title: '0c. My Documents (vault)',
+    launch: 'vault',
+    steps: [
+      'Open a folder; drag files in',
+      'Upload the same name again: Replace or Keep both',
+      'Add Folder; rename, move or remove from the row menu',
+      'Select rows for bulk actions',
+      'Sort, filter by status, change page',
+      'Search documents and partners',
+      'Share with a partner, then revoke',
+    ],
+    branches: ['Upload sample files twice to get the duplicate-name prompt'],
+    sampleUpload: true,
+    failures: [{ failure: 'vaultUpload', label: 'Make the next upload fail (Retry)' }],
   },
   {
     id: 'ai',
@@ -246,10 +268,14 @@ function useLaunch() {
     switch (launch) {
       case 'onboarding':
       case 'empty':
-        usePrototypeStore.getState().resetRepository();
+      case 'vault':
+        useUploadStore.getState().dismiss();
+        if (launch === 'vault') useVaultStore.getState().seed();
+        else useVaultStore.getState().clear();
         void navigate({
           to: '/document-repository',
-          search: launch === 'empty' ? { view: 'empty' } : {},
+          search:
+            launch === 'onboarding' ? {} : { view: launch === 'vault' ? 'documents' : 'empty' },
         });
         return;
       case 'home':
@@ -280,8 +306,16 @@ export function FlowPanel() {
   const launch = useLaunch();
   const failNext = usePrototypeStore((s) => s.failNext);
   const setFailNext = usePrototypeStore((s) => s.setFailNext);
-  const sampleDocx = usePrototypeStore((s) => s.sampleDocx);
-  const setSampleDocx = usePrototypeStore((s) => s.setSampleDocx);
+  const navigate = useNavigate();
+  const location = useRouterState({ select: (s) => s.location });
+
+  // Into the folder on screen; from any other page, into My Documents.
+  const uploadSamples = async () => {
+    const onRepository = location.pathname === '/document-repository';
+    const folder = onRepository ? (location.search as { folder?: string }).folder : undefined;
+    if (!onRepository) await navigate({ to: '/document-repository', search: {} });
+    useUploadStore.getState().addFiles(await sampleFiles(), folder ?? null);
+  };
 
   if (!open) {
     return (
@@ -362,15 +396,18 @@ export function FlowPanel() {
                       ))}
                     </ul>
                   )}
-                  {row.sampleToggle && (
-                    <label className="flex items-center gap-2 text-neutral-700">
-                      <input
-                        type="checkbox"
-                        checked={sampleDocx}
-                        onChange={(event) => setSampleDocx(event.target.checked)}
-                      />
-                      Add the sample as a Word file (.docx)
-                    </label>
+                  {row.sampleUpload && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        void uploadSamples();
+                      }}
+                      className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1 font-medium text-neutral-800 hover:bg-neutral-50"
+                    >
+                      <Upload className="size-3" aria-hidden />
+                      Upload sample files
+                    </button>
                   )}
                   {row.failures?.map(({ failure, label }) => (
                     <label key={failure} className="flex items-center gap-2 text-neutral-700">

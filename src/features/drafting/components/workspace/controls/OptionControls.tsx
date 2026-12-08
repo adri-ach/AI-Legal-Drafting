@@ -356,3 +356,44 @@ export function DurationControl({ question, value, onChange }: ControlProps) {
     </div>
   );
 }
+
+const OTHER_VALUE = '__other';
+
+/** "Options": a dropdown of preset choices; the last one, Other, opens a field to type in. */
+export function OptionsSelect({ question, value, onChange }: ControlProps) {
+  const { copy, locale } = useDraftingLanguage();
+  const other = otherText(value);
+  const selected = other !== null ? OTHER_VALUE : value;
+  return (
+    <div className="flex flex-col gap-3">
+      <select
+        aria-label={question.label[locale]}
+        value={selected}
+        onChange={(event) =>
+          onChange(event.target.value === OTHER_VALUE ? OTHER_PREFIX : event.target.value)
+        }
+        className={cn(fieldBox, !selected && 'text-neutral-400')}
+      >
+        <option value="" disabled>
+          {copy.selectOption}
+        </option>
+        {question.options?.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label[locale]}
+          </option>
+        ))}
+        <option value={OTHER_VALUE}>{copy.otherOption}</option>
+      </select>
+      {other !== null && (
+        <input
+          autoFocus
+          aria-label={copy.otherOption}
+          value={other}
+          placeholder={copy.describeHere}
+          onChange={(event) => onChange(`${OTHER_PREFIX}${event.target.value}`)}
+          className={fieldBox}
+        />
+      )}
+    </div>
+  );
+}

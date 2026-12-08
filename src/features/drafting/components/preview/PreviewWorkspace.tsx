@@ -8,6 +8,7 @@ import { reviewDraft } from '../../review';
 import { useDraftingStore } from '../../store';
 import type { Draft, EditMode, ReviewSuggestion, Template } from '../../types';
 import { PaperFooter } from '../document/PaperFooter';
+import { QuestionnairePanel, type QuestionnaireActions } from '../flow/Questionnaire';
 import { sideCard } from '../workspace/styles';
 import { DraftLayout } from '../workspace/DraftLayout';
 import { ModuleCard, type EditorModule } from '../editor/ModuleRail';
@@ -31,8 +32,8 @@ interface PreviewWorkspaceProps {
   total: number;
   editMode: EditMode;
   onLaunch: (kind: 'stamp' | 'sign') => void;
-  onJump: (target: string) => void;
-  onEditInputs: () => void;
+  /** Question or company field to open the questionnaire on. */
+  focusTarget?: string;
   onExportWord: () => void;
   onExportPdf: () => void;
   onReset: () => void;
@@ -46,9 +47,9 @@ interface PreviewWorkspaceProps {
 }
 
 /**
- * Step 1 — the draft editor as modular cards (Figma "Draft Document Editor"): the formatting
+ * The draft editor as modular cards (Figma "Draft Document Editor"): the formatting
  * toolbar on top, a module rail with its card on the left (e-Meterai, e-Sign, AI Assistant,
- * AI Review, Tools), the paper in the middle and comments / versions / changes on the right.
+ * AI Review, Questionnaire, Tools), the paper in the middle and comments / versions / changes on the right.
  * All assistant and review results are mocked.
  */
 export function PreviewWorkspace({
@@ -60,8 +61,7 @@ export function PreviewWorkspace({
   total,
   editMode,
   onLaunch,
-  onJump,
-  onEditInputs,
+  focusTarget,
   onExportWord,
   onExportPdf,
   onReset,
@@ -73,7 +73,11 @@ export function PreviewWorkspace({
   const { copy, locale } = usePreviewCopy();
   const { copy: editorCopy } = useEditorCopy();
   const store = useDraftingStore.getState();
-  const [module, setModule] = useState<EditorModule>('assistant');
+  const [module, setModule] = useState<EditorModule>(
+    draft.published && !focusTarget ? 'assistant' : 'questionnaire',
+  );
+  const [focus, setFocus] = useState(focusTarget ? { target: focusTarget, nonce: 1 } : null);
+  const [activeTarget, setActiveTarget] = useState<string | null>(null);
   const [collab, setCollab] = useState<CollabTab>('comments');
   const [zoom, setZoom] = useState(100);
   const [activeClause, setActiveClause] = useState<ActiveClause | null>(null);
@@ -136,7 +140,11 @@ export function PreviewWorkspace({
   const send = (text: string) => {
     const existing = conversations.find((c) => c.id === activeChat);
     const conversationId = existing?.id ?? crypto.randomUUID();
-    const userMessage = { id: crypto.randomUUID(), role: 'user' as const, text };
+    const userMessage = {
+      id: crypto.randomUUID(),
+      role: 'user' as const,
+      text,
+    };
     setConversations((list) =>
       existing
         ? list.map((c) =>
@@ -209,8 +217,41 @@ export function PreviewWorkspace({
     notify(copy.versionSaved);
   };
 
+  const openModule = (next: EditorModule) => {
+    setModule(next);
+    setFocus(null);
+    setActiveTarget(null);
+  };
+  // A value in the document, or the answered count, opens the questionnaire on its input.
+  const jumpToInput = (target: string) => {
+    setModule('questionnaire');
+    setFocus((current) => ({ target, nonce: (current?.nonce ?? 0) + 1 }));
+  };
+
+  const questionnaireActions: QuestionnaireActions = {
+    setAnswer: (key, value) => store.setAnswer(draft.id, key, value),
+    addParty: (party) => store.addParty(draft.id, party),
+    updateParty: (partyId, patch) => store.updateParty(draft.id, partyId, patch),
+    removeParty: (partyId) => store.removeParty(draft.id, partyId),
+    setLanguage: (language) => store.setLanguage(draft.id, language),
+    setPreviewMode: (mode) => store.setPreviewMode(draft.id, mode),
+    setCompanyFact: (field, value) => store.setCompanyFact(draft.id, field, value),
+    setIntent: (key, value) => store.setIntent(draft.id, key, value),
+    setInputs: (inputs) => store.setInputs(draft.id, inputs),
+  };
+
   const moduleCard = () => {
     switch (module) {
+      case 'questionnaire':
+        return (
+          <QuestionnairePanel
+            template={template}
+            draft={draft}
+            actions={questionnaireActions}
+            focus={focus}
+            onActiveTarget={setActiveTarget}
+          />
+        );
       case 'emeterai':
         return (
           <EmeteraiModule published={Boolean(draft.published)} onLaunch={() => onLaunch('stamp')} />
@@ -322,7 +363,7 @@ export function PreviewWorkspace({
       onToolbarActivate={() => setActivateRequest((request) => request + 1)}
       rail={{
         active: module,
-        onChange: (next) => (next === 'questionnaire' ? onEditInputs() : setModule(next)),
+        onChange: openModule,
         badges: { review: suggestions.length },
       }}
       leftCard={moduleCard()}
@@ -339,14 +380,21 @@ export function PreviewWorkspace({
             store.setEdit(draft.id, key, { ...edit, original, mode: editMode })
           }
           onDecide={(key, accept) => store.decideSuggestion(draft.id, key, accept)}
-          onJump={onJump}
+          onJump={jumpToInput}
+          activeTarget={activeTarget}
           reviewRows={reviewRows}
           activeReviewRow={activeRow}
           onOpenSuggestion={openSuggestion}
           onOpenComments={openComments}
           onActiveClause={setActiveClause}
           activateRequest={activateRequest}
-          footer={<PaperFooter answered={answered} total={total} onEditInputs={onEditInputs} />}
+          footer={
+            <PaperFooter
+              answered={answered}
+              total={total}
+              onEditInputs={() => openModule('questionnaire')}
+            />
+          }
         />
       }
       rightColumn={{ label: copy.collaboration, content: collaborationCard }}

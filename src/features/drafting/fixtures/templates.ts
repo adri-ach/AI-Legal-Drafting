@@ -1,4 +1,5 @@
 import type { Question, Template } from '../types';
+import { GOVERNING_LAWS } from './doc-types';
 
 /**
  * Mock templates. Clause text uses `{{token}}` for values (question keys, or the company /
@@ -16,21 +17,75 @@ const counterparty: Question = {
   },
 };
 
+/**
+ * Service Agreement: one question per `{{placeholder}}`, in document order by section. The
+ * template page's Template Fields and the draft's Questionnaire both list exactly these items. Your company and the client are dataset blocks: one
+ * question each, filled from the company profile or a business partner.
+ */
 const serviceQuestions: Question[] = [
-  counterparty,
+  {
+    key: 'companyDetails',
+    section: 'company-details',
+    kind: 'company',
+    tier: 'essential',
+    label: { en: 'Your company details', id: 'Detail perusahaan Anda' },
+  },
+
+  {
+    key: 'docRef',
+    section: 'document',
+    kind: 'text',
+    tier: 'optional',
+    bind: { source: 'company', field: 'docRef' },
+    label: {
+      en: 'What is the document number?',
+      id: 'Berapa nomor dokumennya?',
+    },
+    placeholder: { en: 'e.g. 001/SA/XII/2026', id: 'mis. 001/SA/XII/2026' },
+  },
+  {
+    key: 'signatureDate',
+    section: 'document',
+    kind: 'date',
+    tier: 'essential',
+    label: {
+      en: 'When is the signature date?',
+      id: 'Kapan tanggal penandatanganan?',
+    },
+  },
+  {
+    key: 'signingPlace',
+    section: 'document',
+    kind: 'text',
+    tier: 'essential',
+    bind: { source: 'company', field: 'signingPlace' },
+    label: {
+      en: 'Where will it be signed?',
+      id: 'Di mana akan ditandatangani?',
+    },
+    placeholder: { en: 'e.g. Jakarta', id: 'mis. Jakarta' },
+  },
+  { ...counterparty, section: 'client', label: { en: 'Client', id: 'Klien' } },
+
   {
     key: 'services',
     section: 'scope',
     kind: 'textarea',
     tier: 'essential',
-    label: { en: 'What services will be provided?', id: 'Jasa apa yang akan diberikan?' },
+    label: {
+      en: 'What services will be provided?',
+      id: 'Jasa apa yang akan diberikan?',
+    },
     placeholder: {
       en: 'Describe the services in a sentence',
       id: 'Jelaskan jasa dalam satu kalimat',
     },
     suggestions: [
       { en: 'Legal documentation services', id: 'Jasa dokumentasi hukum' },
-      { en: 'Software development services', id: 'Jasa pengembangan perangkat lunak' },
+      {
+        en: 'Software development services',
+        id: 'Jasa pengembangan perangkat lunak',
+      },
       { en: 'Consulting & advisory', id: 'Konsultasi & penasihat' },
       { en: 'Marketing support', id: 'Dukungan pemasaran' },
     ],
@@ -38,7 +93,8 @@ const serviceQuestions: Question[] = [
   {
     key: 'location',
     section: 'scope',
-    kind: 'cards',
+    kind: 'options',
+    allowOther: true,
     tier: 'essential',
     label: {
       en: 'Where will the services be performed?',
@@ -79,18 +135,75 @@ const serviceQuestions: Question[] = [
     label: { en: 'What is the total fee?', id: 'Berapa total biaya jasa?' },
   },
   {
+    key: 'taxHandling',
+    section: 'fees',
+    kind: 'options',
+    tier: 'essential',
+    bind: { source: 'company', field: 'taxHandling' },
+    label: {
+      en: 'Does the fee include VAT?',
+      id: 'Apakah biaya sudah termasuk PPN?',
+    },
+    allowOther: true,
+    options: [
+      {
+        value: 'exclusive of VAT',
+        label: { en: 'Excludes VAT', id: 'Belum termasuk PPN' },
+        doc: { en: 'exclusive of VAT', id: 'belum termasuk PPN' },
+      },
+      {
+        value: 'inclusive of VAT',
+        label: { en: 'Includes VAT', id: 'Sudah termasuk PPN' },
+        doc: { en: 'inclusive of VAT', id: 'sudah termasuk PPN' },
+      },
+    ],
+  },
+  {
+    key: 'payment',
+    section: 'fees',
+    kind: 'options',
+    tier: 'essential',
+    label: {
+      en: 'How will payment be made?',
+      id: 'Bagaimana pembayaran dilakukan?',
+    },
+    allowOther: true,
+    options: [
+      {
+        value: 'upfront',
+        label: { en: 'Upfront', id: 'Di muka' },
+        doc: {
+          en: 'upfront, before work begins',
+          id: 'di muka sebelum pekerjaan dimulai',
+        },
+      },
+      {
+        value: 'delivery',
+        label: { en: 'On delivery', id: 'Saat penyerahan' },
+        doc: {
+          en: 'on delivery of the work',
+          id: 'pada saat penyerahan hasil pekerjaan',
+        },
+      },
+      {
+        value: 'milestones',
+        label: { en: 'By milestones', id: 'Per tahapan' },
+        doc: {
+          en: 'by agreed milestones',
+          id: 'berdasarkan tahapan pekerjaan yang disepakati',
+        },
+      },
+    ],
+  },
+  {
     key: 'startDate',
     section: 'fees',
     kind: 'date',
     tier: 'essential',
-    label: { en: 'When does the contract start?', id: 'Kapan kontrak dimulai?' },
-  },
-  {
-    key: 'signatureDate',
-    section: 'fees',
-    kind: 'date',
-    tier: 'essential',
-    label: { en: 'When is the signature date?', id: 'Kapan tanggal penandatanganan?' },
+    label: {
+      en: 'When does the contract start?',
+      id: 'Kapan kontrak dimulai?',
+    },
   },
   {
     key: 'duration',
@@ -100,41 +213,11 @@ const serviceQuestions: Question[] = [
     label: { en: 'How long does it run?', id: 'Berapa lama jangka waktunya?' },
   },
   {
-    key: 'payment',
-    section: 'fees',
-    kind: 'chips',
-    tier: 'essential',
-    label: { en: 'How will payment be made?', id: 'Bagaimana pembayaran dilakukan?' },
-    allowOther: true,
-    options: [
-      {
-        value: 'upfront',
-        label: { en: 'Upfront', id: 'Di muka' },
-        doc: { en: 'upfront, before work begins', id: 'di muka sebelum pekerjaan dimulai' },
-      },
-      {
-        value: 'delivery',
-        label: { en: 'On delivery', id: 'Saat penyerahan' },
-        doc: { en: 'on delivery of the work', id: 'pada saat penyerahan hasil pekerjaan' },
-      },
-      {
-        value: 'milestones',
-        label: { en: 'By milestones', id: 'Per tahapan' },
-        doc: { en: 'by agreed milestones', id: 'berdasarkan tahapan pekerjaan yang disepakati' },
-      },
-      {
-        value: 'monthly',
-        label: { en: 'Monthly invoice', id: 'Tagihan bulanan' },
-        doc: { en: 'against monthly invoices', id: 'berdasarkan tagihan bulanan' },
-      },
-    ],
-  },
-  {
     key: 'liability',
     section: 'risk',
-    kind: 'cards',
+    kind: 'options',
+    allowOther: true,
     tier: 'essential',
-    undecidable: true,
     label: {
       en: 'How high should the liability cap be?',
       id: 'Berapa batas tanggung jawab yang diinginkan?',
@@ -144,7 +227,10 @@ const serviceQuestions: Question[] = [
         value: 'cap12',
         icon: 'scale',
         label: { en: '12 months of fee', id: 'Biaya 12 bulan' },
-        desc: { en: 'Matches the internal guideline', id: 'Sesuai pedoman internal' },
+        desc: {
+          en: 'Matches the internal guideline',
+          id: 'Sesuai pedoman internal',
+        },
         doc: {
           en: 'the total fees payable for 12 (twelve) months',
           id: 'sebesar total biaya jasa untuk 12 (dua belas) bulan',
@@ -154,7 +240,10 @@ const serviceQuestions: Question[] = [
         value: 'cap24',
         icon: 'plus',
         label: { en: '24 months of fee', id: 'Biaya 24 bulan' },
-        desc: { en: 'Needs an exception note', id: 'Memerlukan catatan pengecualian' },
+        desc: {
+          en: 'Needs an exception note',
+          id: 'Memerlukan catatan pengecualian',
+        },
         doc: {
           en: 'the total fees payable for 24 (twenty-four) months',
           id: 'sebesar total biaya jasa untuk 24 (dua puluh empat) bulan',
@@ -164,14 +253,17 @@ const serviceQuestions: Question[] = [
         value: 'unlimited',
         icon: 'alert',
         label: { en: 'Unlimited', id: 'Tidak terbatas' },
-        desc: { en: 'Highest risk for both sides', id: 'Risiko tertinggi bagi kedua pihak' },
+        desc: {
+          en: 'Highest risk for both sides',
+          id: 'Risiko tertinggi bagi kedua pihak',
+        },
         doc: { en: 'unlimited', id: 'tidak terbatas' },
       },
     ],
   },
   {
     key: 'terminationNotice',
-    section: 'sharpen',
+    section: 'termination',
     kind: 'duration',
     legacyUnit: 'day',
     tier: 'optional',
@@ -183,7 +275,7 @@ const serviceQuestions: Question[] = [
   },
   {
     key: 'confidentialityTerm',
-    section: 'sharpen',
+    section: 'termination',
     kind: 'duration',
     durationUnits: ['day', 'week', 'month', 'year'],
     legacyUnit: 'year',
@@ -195,12 +287,35 @@ const serviceQuestions: Question[] = [
     standard: { en: '2 (two) years', id: '2 (dua) tahun' },
   },
   {
+    key: 'governingLaw',
+    section: 'law',
+    kind: 'options',
+    allowOther: true,
+    tier: 'essential',
+    bind: { source: 'company', field: 'governingLaw' },
+    label: {
+      en: 'Which law governs the contract?',
+      id: 'Hukum apa yang mengatur kontrak?',
+    },
+    options: GOVERNING_LAWS.map((law) => ({
+      value: law,
+      label: { en: law, id: law },
+    })),
+  },
+  {
     key: 'disputeForum',
-    section: 'sharpen',
-    kind: 'cards',
+    section: 'law',
+    kind: 'options',
+    allowOther: true,
     tier: 'optional',
-    label: { en: 'How should disputes be resolved?', id: 'Bagaimana sengketa diselesaikan?' },
-    standard: { en: 'the competent District Court', id: 'Pengadilan Negeri yang berwenang' },
+    label: {
+      en: 'How should disputes be resolved?',
+      id: 'Bagaimana sengketa diselesaikan?',
+    },
+    standard: {
+      en: 'the competent District Court',
+      id: 'Pengadilan Negeri yang berwenang',
+    },
     options: [
       {
         value: 'court',
@@ -213,10 +328,25 @@ const serviceQuestions: Question[] = [
         value: 'arbitration',
         icon: 'scale',
         label: { en: 'Arbitration (BANI)', id: 'Arbitrase (BANI)' },
-        desc: { en: 'Private, final and binding', id: 'Tertutup, final dan mengikat' },
+        desc: {
+          en: 'Private, final and binding',
+          id: 'Tertutup, final dan mengikat',
+        },
         doc: { en: 'BANI arbitration', id: 'arbitrase BANI' },
       },
     ],
+  },
+  {
+    key: 'courtLocation',
+    section: 'law',
+    kind: 'text',
+    tier: 'essential',
+    bind: { source: 'company', field: 'courtLocation' },
+    label: {
+      en: 'In which city are disputes settled?',
+      id: 'Di kota mana sengketa diselesaikan?',
+    },
+    placeholder: { en: 'e.g. Jakarta', id: 'mis. Jakarta' },
   },
 ];
 
@@ -260,24 +390,53 @@ const serviceAgreement: Template = {
   source: 'company',
   updatedAt: '2026-09-14',
   sections: [
-    { id: 'parties', title: { en: 'Parties', id: 'Para pihak' } },
-    { id: 'scope', title: { en: 'Services & responsibilities', id: 'Jasa & tanggung jawab' } },
-    { id: 'fees', title: { en: 'Fees, taxes & duration', id: 'Biaya, pajak & jangka waktu' } },
+    {
+      id: 'company-details',
+      title: { en: 'Your company details', id: 'Detail perusahaan Anda' },
+    },
+    { id: 'document', title: { en: 'Document details', id: 'Detail dokumen' } },
+    { id: 'client', title: { en: 'Client', id: 'Klien' } },
+    {
+      id: 'scope',
+      title: { en: 'Services & responsibilities', id: 'Jasa & tanggung jawab' },
+    },
+    {
+      id: 'fees',
+      title: {
+        en: 'Fees, taxes & duration',
+        id: 'Biaya, pajak & jangka waktu',
+      },
+    },
     { id: 'risk', title: { en: 'Liability', id: 'Tanggung jawab' } },
-    { id: 'sharpen', title: { en: 'Additional details', id: 'Detail tambahan' } },
+    {
+      id: 'termination',
+      title: {
+        en: 'Termination & confidentiality',
+        id: 'Pengakhiran & kerahasiaan',
+      },
+    },
+    { id: 'law', title: { en: 'Law & disputes', id: 'Hukum & sengketa' } },
   ],
   questions: serviceQuestions,
   blocks: [
     { type: 'title', id: 'PERJANJIAN JASA', en: 'SERVICE AGREEMENT' },
     { type: 'center', id: 'Nomor: {{docRef}}', en: 'Number: {{docRef}}' },
-    { type: 'center', id: 'Tanggal: {{signatureDate}}', en: 'Date: {{signatureDate}}' },
+    {
+      type: 'center',
+      id: 'Tanggal: {{signatureDate}}',
+      en: 'Date: {{signatureDate}}',
+    },
     {
       type: 'p',
       id: 'Perjanjian Jasa ini (**"Perjanjian"**) dibuat pada tanggal {{signatureDate}} oleh dan antara {{companyName}} sebagai Penyedia Jasa dan {{partyName}} sebagai Klien. Penyedia Jasa dan Klien selanjutnya secara bersama-sama disebut **"Para Pihak"** dan masing-masing disebut **"Pihak"**.',
       en: 'This Service Agreement (the **"Agreement"**) is made on {{signatureDate}} by and between {{companyName}} as Service Provider and {{partyName}} as Client. The Service Provider and the Client are together the **"Parties"** and each a **"Party"**.',
     },
     ...PARTY_BLOCKS,
-    { type: 'heading', id: 'PASAL 2. RUANG LINGKUP JASA', en: 'ARTICLE 2. SCOPE OF SERVICES' },
+    {
+      type: 'heading',
+      id: 'PASAL 2. RUANG LINGKUP JASA',
+      en: 'ARTICLE 2. SCOPE OF SERVICES',
+    },
     {
       type: 'p',
       id: '2.1. Penyedia Jasa akan memberikan jasa berikut kepada Klien: **{{services}}**.',
@@ -293,7 +452,11 @@ const serviceAgreement: Template = {
       id: '2.3. Setiap perubahan material atas ruang lingkup, hasil pekerjaan, atau jadwal harus disetujui secara tertulis oleh Para Pihak dan dapat mengakibatkan penyesuaian biaya serta waktu penyelesaian.',
       en: '2.3. Any material change to the scope, deliverables or schedule must be agreed in writing by the Parties and may lead to an adjustment of fees and completion time.',
     },
-    { type: 'heading', id: 'PASAL 3. BIAYA DAN PEMBAYARAN', en: 'ARTICLE 3. FEES AND PAYMENT' },
+    {
+      type: 'heading',
+      id: 'PASAL 3. BIAYA DAN PEMBAYARAN',
+      en: 'ARTICLE 3. FEES AND PAYMENT',
+    },
     {
       type: 'p',
       id: '3.1. Klien akan membayar biaya jasa sebesar **{{fee}}** ({{taxHandling}}).',
@@ -325,7 +488,11 @@ const serviceAgreement: Template = {
       id: '5.1. Batas tanggung jawab masing-masing Pihak berdasarkan Perjanjian ini adalah {{liability}}.',
       en: "5.1. Each Party's liability under this Agreement is limited to {{liability}}.",
     },
-    { type: 'heading', id: 'PASAL 6. KERAHASIAAN', en: 'ARTICLE 6. CONFIDENTIALITY' },
+    {
+      type: 'heading',
+      id: 'PASAL 6. KERAHASIAAN',
+      en: 'ARTICLE 6. CONFIDENTIALITY',
+    },
     {
       type: 'p',
       id: '6.1. Kewajiban kerahasiaan berlaku selama {{confidentialityTerm}} setelah berakhirnya Perjanjian ini.',
@@ -361,7 +528,10 @@ const nda: Template = {
   updatedAt: '2026-08-02',
   sections: [
     { id: 'parties', title: { en: 'Parties', id: 'Para pihak' } },
-    { id: 'scope', title: { en: 'Purpose & term', id: 'Tujuan & jangka waktu' } },
+    {
+      id: 'scope',
+      title: { en: 'Purpose & term', id: 'Tujuan & jangka waktu' },
+    },
   ],
   questions: [
     counterparty,
@@ -370,11 +540,20 @@ const nda: Template = {
       section: 'scope',
       kind: 'textarea',
       tier: 'essential',
-      label: { en: 'Why is information being shared?', id: 'Untuk apa informasi dibagikan?' },
+      label: {
+        en: 'Why is information being shared?',
+        id: 'Untuk apa informasi dibagikan?',
+      },
       placeholder: { en: 'Describe the purpose', id: 'Jelaskan tujuannya' },
       suggestions: [
-        { en: 'Evaluating a potential partnership', id: 'Evaluasi potensi kemitraan' },
-        { en: 'Due diligence for an investment', id: 'Uji tuntas untuk investasi' },
+        {
+          en: 'Evaluating a potential partnership',
+          id: 'Evaluasi potensi kemitraan',
+        },
+        {
+          en: 'Due diligence for an investment',
+          id: 'Uji tuntas untuk investasi',
+        },
       ],
     },
     {
@@ -392,12 +571,19 @@ const nda: Template = {
       label: { en: 'How long does it last?', id: 'Berapa lama berlakunya?' },
       options: [1, 2, 3].map((years) => ({
         value: String(years),
-        label: { en: `${years} year${years > 1 ? 's' : ''}`, id: `${years} tahun` },
+        label: {
+          en: `${years} year${years > 1 ? 's' : ''}`,
+          id: `${years} tahun`,
+        },
       })),
     },
   ],
   blocks: [
-    { type: 'title', id: 'PERJANJIAN KERAHASIAAN', en: 'NON-DISCLOSURE AGREEMENT' },
+    {
+      type: 'title',
+      id: 'PERJANJIAN KERAHASIAAN',
+      en: 'NON-DISCLOSURE AGREEMENT',
+    },
     { type: 'center', id: 'Nomor: {{docRef}}', en: 'Number: {{docRef}}' },
     {
       type: 'p',

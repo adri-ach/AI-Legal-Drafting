@@ -21,6 +21,7 @@ import type {
   StampBox,
   TemplateVersion,
 } from './types';
+import { defaultDefinition, type TemplateDefinition } from './template-definition';
 
 const DEFAULT_DRAFT_NAME = 'New_Legal_Drafting';
 
@@ -105,7 +106,7 @@ interface DraftingState {
   addParty: (id: string, party: Omit<Party, 'id'>) => void;
   updateParty: (id: string, partyId: string, patch: Partial<Party>) => void;
   removeParty: (id: string, partyId: string) => void;
-  setCompanyFact: (id: string, field: EditableCompanyField, value: string) => void;
+  setCompanyFact: (id: string, field: keyof CompanyFacts, value: string) => void;
   /** Replaces the given questionnaire inputs; an `undefined` answer clears that key. */
   setInputs: (id: string, inputs: QuestionnaireInputs) => void;
   setPreviewMode: (id: string, mode: PreviewMode) => void;
@@ -151,6 +152,9 @@ interface DraftingState {
   toggleComment: (id: string, commentId: string) => void;
   saveVersion: (id: string, label: string) => void;
   publish: (id: string, record: Omit<PublishRecord, 'at'>) => void;
+  /** Saved paragraphs and fields per library template. */
+  templateDefinitions: Record<string, TemplateDefinition>;
+  setTemplateDefinition: (templateId: string, definition: TemplateDefinition) => void;
   reset: (id: string) => void;
 }
 
@@ -182,12 +186,14 @@ function withPermission(shares: DraftShare[], shareId: string, permission: Share
  */
 export const useDraftingStore = create<DraftingState>()(
   persist(
-    (set) => {
+    (set, get) => {
       const patch = (id: string, change: (draft: Draft) => Partial<Draft>) =>
         set((state) => {
           const draft = state.drafts[id];
           if (!draft) return state;
-          return { drafts: { ...state.drafts, [id]: { ...draft, ...change(draft) } } };
+          return {
+            drafts: { ...state.drafts, [id]: { ...draft, ...change(draft) } },
+          };
         });
 
       return {
@@ -195,6 +201,14 @@ export const useDraftingStore = create<DraftingState>()(
         companyBases: {},
         templateShares: {},
         templateVersions: {},
+        templateDefinitions: {},
+        setTemplateDefinition: (templateId, definition) =>
+          set((state) => ({
+            templateDefinitions: {
+              ...state.templateDefinitions,
+              [templateId]: definition,
+            },
+          })),
         createDraft: (
           meta,
           {
@@ -214,7 +228,8 @@ export const useDraftingStore = create<DraftingState>()(
             name: name?.trim() || DEFAULT_DRAFT_NAME,
             meta,
             folderId,
-            status: 'questionnaire',
+            status: 'draft',
+            savedAt: new Date().toISOString(),
             shares: [],
             ...(templateUpload ? { templateUpload } : {}),
             ...(sourceTemplate ? { sourceTemplate } : {}),
@@ -234,17 +249,25 @@ export const useDraftingStore = create<DraftingState>()(
         // The draft now exists: My Draft opens with the "draft is prepared" alert.
         confirmTemplate: (id) => patch(id, () => ({ templateOnly: false, aiPrepared: true })),
         linkSourceTemplate: (id, source) =>
-          patch(id, () => ({ sourceTemplate: source, generatedTemplate: undefined })),
+          patch(id, () => ({
+            sourceTemplate: source,
+            generatedTemplate: undefined,
+          })),
         rename: (id, name) => patch(id, () => ({ name: name.trim() || DEFAULT_DRAFT_NAME })),
         setLanguage: (id, language) =>
           patch(id, (draft) => ({ meta: { ...draft.meta, language } })),
         setIntent: (id, key, value) =>
           patch(id, (draft) => ({ intent: { ...draft.intent, [key]: value } })),
         saveGenerated: (id) =>
-          patch(id, () => ({ status: 'draft', savedAt: new Date().toISOString() })),
+          patch(id, () => ({
+            status: 'draft',
+            savedAt: new Date().toISOString(),
+          })),
         markSaved: (id) => patch(id, () => ({ savedAt: new Date().toISOString() })),
         setAnswer: (id, key, value) =>
-          patch(id, (draft) => ({ answers: { ...draft.answers, [key]: value } })),
+          patch(id, (draft) => ({
+            answers: { ...draft.answers, [key]: value },
+          })),
         addParty: (id, party) =>
           patch(id, (draft) => ({
             parties: [...draft.parties, { ...party, id: crypto.randomUUID() }],
@@ -289,7 +312,12 @@ export const useDraftingStore = create<DraftingState>()(
             const edits = { ...draft.edits };
             const plain = !edit.html && !edit.style;
             if (plain && edit.text.trim() === edit.original.trim()) delete edits[key];
-            else edits[key] = { ...edit, author: MOCK_AUTHOR, at: new Date().toISOString() };
+            else
+              edits[key] = {
+                ...edit,
+                author: MOCK_AUTHOR,
+                at: new Date().toISOString(),
+              };
             return { edits };
           }),
         decideSuggestion: (id, key, accept) =>
@@ -302,7 +330,9 @@ export const useDraftingStore = create<DraftingState>()(
             return { edits };
           }),
         setReview: (id, suggestions) =>
-          patch(id, () => ({ review: { at: new Date().toISOString(), suggestions } })),
+          patch(id, () => ({
+            review: { at: new Date().toISOString(), suggestions },
+          })),
         applySuggestion: (id, suggestionId) =>
           patch(id, (draft) => {
             const suggestion = draft.review?.suggestions.find((s) => s.id === suggestionId);
@@ -319,7 +349,10 @@ export const useDraftingStore = create<DraftingState>()(
                 at: new Date().toISOString(),
               };
             }
-            return { edits, review: withoutSuggestion(draft.review, suggestionId) };
+            return {
+              edits,
+              review: withoutSuggestion(draft.review, suggestionId),
+            };
           }),
         removeSuggestion: (id, suggestionId) =>
           patch(id, (draft) =>
@@ -327,9 +360,13 @@ export const useDraftingStore = create<DraftingState>()(
           ),
         share: (id, share) => patch(id, (draft) => ({ shares: addShare(draft.shares, share) })),
         setSharePermission: (id, shareId, permission) =>
-          patch(id, (draft) => ({ shares: withPermission(draft.shares, shareId, permission) })),
+          patch(id, (draft) => ({
+            shares: withPermission(draft.shares, shareId, permission),
+          })),
         removeShare: (id, shareId) =>
-          patch(id, (draft) => ({ shares: draft.shares.filter((item) => item.id !== shareId) })),
+          patch(id, (draft) => ({
+            shares: draft.shares.filter((item) => item.id !== shareId),
+          })),
         shareTemplate: (id, share) =>
           set((state) => ({
             templateShares: {
@@ -356,7 +393,11 @@ export const useDraftingStore = create<DraftingState>()(
             templateVersions: {
               ...state.templateVersions,
               [id]: [
-                { ...version, id: crypto.randomUUID(), at: new Date().toISOString() },
+                {
+                  ...version,
+                  id: crypto.randomUUID(),
+                  at: new Date().toISOString(),
+                },
                 ...(state.templateVersions[id] ?? []),
               ],
             },
@@ -369,12 +410,18 @@ export const useDraftingStore = create<DraftingState>()(
           })),
         requestApproval: (id, reviewerIds, note) =>
           patch(id, () => ({
-            approval: { reviewerIds, note: note.trim(), requestedAt: new Date().toISOString() },
+            approval: {
+              reviewerIds,
+              note: note.trim(),
+              requestedAt: new Date().toISOString(),
+            },
           })),
         applyStamp: (id, boxes) =>
           patch(id, () => ({ stamp: { boxes, at: new Date().toISOString() } })),
         chooseSignAction: (id, action) =>
-          patch(id, () => ({ signAction: { action, at: new Date().toISOString() } })),
+          patch(id, () => ({
+            signAction: { action, at: new Date().toISOString() },
+          })),
         addComment: (id, comment, author = MOCK_AUTHOR) =>
           patch(id, (draft) => ({
             comments: [
@@ -403,6 +450,14 @@ export const useDraftingStore = create<DraftingState>()(
           })),
         publish: (id, record) =>
           patch(id, (draft) => ({
+            // Later template edits must not change a published document.
+            ...(draft.sourceTemplate
+              ? {
+                  definition:
+                    get().templateDefinitions[draft.sourceTemplate.id] ??
+                    defaultDefinition(draft.meta.templateId),
+                }
+              : {}),
             published: { ...record, at: new Date().toISOString() },
             // My Documents publishes land in the repository list, at the chosen folder or root.
             folderId: record.destination === 'general' ? (record.folderId ?? null) : draft.folderId,
@@ -438,6 +493,7 @@ export const useDraftingStore = create<DraftingState>()(
         companyBases: state.companyBases,
         templateShares: state.templateShares,
         templateVersions: state.templateVersions,
+        templateDefinitions: state.templateDefinitions,
       }),
       // v0 drafts predate the preview stage; v1 drafts predate folders and the questionnaire
       // flow — treat them as generated drafts in My Documents. v2 drafts predate sharing.

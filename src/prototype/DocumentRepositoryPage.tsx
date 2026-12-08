@@ -21,22 +21,27 @@ import {
   Stamp,
   UserSearch,
 } from 'lucide-react';
+import type { BreadcrumbItem } from '@business-control-ui/ui';
 import { useHeaderStore } from '@/stores/header-store';
-import { usePrototypeStore } from './prototype-store';
-import { PreviewOverlay, UploadOverlay } from './RepositoryOverlays';
-import {
-  Beta,
-  DocumentsView,
-  EmptyView,
-  OnboardingView,
-  type RepositoryDocument,
-} from './RepositoryViews';
-import { sampleDocument } from './sample-document';
+import { PreviewOverlay } from './RepositoryOverlays';
+import { Beta, EmptyView, OnboardingView } from './RepositoryViews';
+import type { VaultAction } from './vault/actions';
+import { DocumentsView } from './vault/DocumentsView';
+import { downloadItems } from './vault/files';
+import { FolderNameDialog, RemoveDialog } from './vault/FolderDialogs';
+import { MoveDrawer } from './vault/MoveDrawer';
+import { SearchResults } from './vault/SearchResults';
+import { ShareDrawer } from './vault/ShareDrawer';
+import { UpdateDrawer } from './vault/UpdateDrawer';
+import { UploadDropArea } from './vault/UploadDropArea';
+import { UploadOptionsDialog } from './vault/UploadOptionsDialog';
+import { UploadTray } from './vault/UploadTray';
+import { useVaultStore, type VaultItem } from './vault/vault-store';
 
 /**
  * Prototype Document Repository, from Figma "Document-Automation" → "Onboarding" (node
- * 1494:16994). `view` picks the screen: first-time onboarding (default), empty state, or the
- * document list after an upload.
+ * 1494:16994), with document-repository's My Documents interactions on mock data (./vault).
+ * An empty vault shows the first-time onboarding, or the empty state when `view` is set.
  */
 
 const ONBOARDING = '/drafts/onboarding';
@@ -219,41 +224,115 @@ function Header() {
   );
 }
 
-const SAMPLE_UPLOADED_AT = new Date(2026, 11, 7, 10, 0);
-
-export function DocumentRepositoryPage() {
-  const view = (useSearch({ strict: false }) as { view?: 'empty' | 'documents' }).view;
-  const navigate = useNavigate();
-  const uploads = usePrototypeStore((s) => s.uploads);
-  const addUploads = usePrototypeStore((s) => s.addUploads);
-  const sampleDocx = usePrototypeStore((s) => s.sampleDocx);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [preview, setPreview] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-
-  // Opened straight on the list (no upload yet): show the sample agreement.
-  const [fallback] = useState<RepositoryDocument>(() => ({
-    name: `Perjanjian_Jasa.${sampleDocx ? 'docx' : 'pdf'}`,
-    file: sampleDocument(),
-    uploadedAt: SAMPLE_UPLOADED_AT,
-  }));
-  const documents = uploads.length ? uploads : [fallback];
-
+function Toast() {
+  const toast = useVaultStore((s) => s.toast);
+  const notify = useVaultStore((s) => s.notify);
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3500);
+    const timer = window.setTimeout(() => notify(null), 3500);
     return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  const openUpload = () => setUploadOpen(true);
-  const closePreview = useCallback(() => setPreview(null), []);
-  const onUploaded = useCallback(
-    (added: RepositoryDocument[]) => {
-      addUploads(added);
-      void navigate({ to: '/document-repository', search: { view: 'documents' } });
-    },
-    [addUploads, navigate],
+  }, [toast, notify]);
+  if (!toast) return null;
+  return (
+    <div
+      role="status"
+      className="fixed right-6 top-6 z-[90] w-[380px] max-w-[calc(100vw-3rem)] rounded-lg bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+    >
+      {toast}
+    </div>
   );
+}
+
+function useDebounced(value: string, ms = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return debounced;
+}
+
+/** Root-first path of the folder, for the breadcrumbs. */
+function folderPath(items: VaultItem[], folderId: string | null): BreadcrumbItem[] {
+  const folder = items.find((item) => item.id === folderId);
+  if (!folder) return [{ id: undefined, name: 'My Documents' }];
+  return [...folderPath(items, folder.parent_id), { id: folder.id, name: folder.name }];
+}
+
+type Dialog = Extract<
+  VaultAction,
+  { type: 'addFolder' | 'rename' | 'update' | 'move' | 'remove' | 'share' }
+>;
+
+export function DocumentRepositoryPage() {
+  const search = useSearch({ strict: false }) as { view?: 'empty' | 'documents'; folder?: string };
+  const navigate = useNavigate();
+  const items = useVaultStore((s) => s.items);
+  const notify = useVaultStore((s) => s.notify);
+  const [keyword, setKeyword] = useState('');
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [preview, setPreview] = useState<{ ids: string[]; index: number } | null>(null);
+  const query = useDebounced(keyword.trim());
+
+  // Opened straight on the list (a reload, a shared link): fill it with the sample vault.
+  const [openedOnList] = useState(search.view === 'documents');
+  useEffect(() => {
+    const vault = useVaultStore.getState();
+    if (openedOnList && vault.items.length === 0) vault.seed();
+  }, [openedOnList]);
+
+  const folder = items.find((item) => item.is_folder && item.id === search.folder);
+  const folderId = folder?.id ?? null;
+  const screen = items.length ? 'documents' : search.view ? 'empty' : 'onboarding';
+  const previewDocuments = preview
+    ? preview.ids.flatMap((id) => items.find((item) => item.id === id) ?? [])
+    : [];
+
+  const openFolder = useCallback(
+    (id: string | null) => {
+      setKeyword('');
+      void navigate({
+        to: '/document-repository',
+        search: { view: 'documents', ...(id ? { folder: id } : {}) },
+      });
+    },
+    [navigate],
+  );
+  const openPreview = (item: VaultItem, list: VaultItem[]) => {
+    const files = list.filter((entry) => !entry.is_folder);
+    setPreview({
+      ids: files.map((entry) => entry.id),
+      index: files.findIndex((entry) => entry.id === item.id),
+    });
+  };
+  const closePreview = useCallback(() => setPreview(null), []);
+  const closeDialog = () => setDialog(null);
+
+  const onAction = (action: VaultAction) => {
+    if (action.type === 'open') {
+      if (action.item.is_folder) openFolder(action.item.id);
+      else {
+        openPreview(
+          action.item,
+          items.filter((item) => item.parent_id === action.item.parent_id),
+        );
+      }
+    } else if (action.type === 'download') {
+      const files = action.items.flatMap((item) =>
+        item.is_folder ? items.filter((i) => i.parent_id === item.id && !i.is_folder) : [item],
+      );
+      void downloadItems(files).then((saved) =>
+        notify(saved ? 'Download started' : 'There is no file to download in this prototype'),
+      );
+    } else if (action.type === 'unavailable') {
+      notify(`${action.feature} is not part of this prototype`);
+    } else {
+      setDialog(action);
+    }
+  };
+
+  const siblings = (parentId: string | null) =>
+    items.filter((item) => item.is_folder && item.parent_id === parentId).map((item) => item.name);
 
   return (
     <div className="flex h-screen bg-white text-neutral-900">
@@ -265,58 +344,145 @@ export function DocumentRepositoryPage() {
           </span>
           <ChevronDown className="size-4 text-neutral-500" aria-hidden />
         </div>
-        {view ? (
-          <>
-            <Header />
-            <label className="mx-8 my-3 flex items-center gap-3 rounded-lg border border-neutral-200 px-4 py-3">
-              <Search className="size-4 text-neutral-500" aria-hidden />
-              <input
-                type="search"
-                placeholder="Search..."
-                aria-label="Search"
-                className="min-w-0 flex-1 text-sm outline-none"
-              />
-            </label>
-            <div className="flex min-h-0 flex-1 border-t border-neutral-200">
-              <Categories />
-              {view === 'documents' ? (
-                <DocumentsView documents={documents} onUpload={openUpload} onOpen={setPreview} />
-              ) : (
-                <EmptyView onUpload={openUpload} />
-              )}
-            </div>
-          </>
-        ) : (
-          <OnboardingView onUpload={openUpload} />
-        )}
+        <UploadDropArea parentId={folderId} folderName={folder?.name ?? 'My Documents'}>
+          {(openFilePicker) =>
+            screen === 'onboarding' ? (
+              <OnboardingView onUpload={openFilePicker} />
+            ) : (
+              <>
+                <Header />
+                <label className="mx-8 my-3 flex h-12 shrink-0 items-center gap-3 rounded-lg border border-neutral-200 px-4">
+                  <Search className="size-4 text-neutral-500" aria-hidden />
+                  <input
+                    type="search"
+                    value={keyword}
+                    onChange={(event) => setKeyword(event.target.value)}
+                    placeholder="Search..."
+                    aria-label="Search"
+                    className="min-w-0 flex-1 text-sm outline-none"
+                  />
+                </label>
+                <div className="flex min-h-0 flex-1 border-t border-neutral-200">
+                  <Categories
+                    onSelect={(title) =>
+                      title === 'My Documents'
+                        ? openFolder(null)
+                        : notify(`${title} is not part of this prototype`)
+                    }
+                  />
+                  {query ? (
+                    <SearchResults
+                      items={items}
+                      query={query}
+                      onOpen={(item, results) =>
+                        item.is_folder ? openFolder(item.id) : openPreview(item, results)
+                      }
+                      onOpenPartner={() =>
+                        notify('Partner workspaces are not part of this prototype')
+                      }
+                    />
+                  ) : screen === 'documents' ? (
+                    <DocumentsView
+                      key={folderId ?? 'root'}
+                      items={items.filter((item) => item.parent_id === folderId)}
+                      breadcrumbs={folderPath(items, folderId)}
+                      onNavigate={openFolder}
+                      onUpload={openFilePicker}
+                      onAction={onAction}
+                    />
+                  ) : (
+                    <EmptyView onUpload={openFilePicker} />
+                  )}
+                </div>
+              </>
+            )
+          }
+        </UploadDropArea>
       </div>
-      <UploadOverlay
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        onUploaded={onUploaded}
-        onToast={setToast}
-      />
-      {preview !== null && (
+
+      {preview && previewDocuments[preview.index] && (
         <PreviewOverlay
-          documents={documents}
-          index={preview}
-          onIndexChange={setPreview}
+          documents={previewDocuments}
+          index={preview.index}
+          onIndexChange={(index) => setPreview({ ...preview, index })}
+          onAction={onAction}
           onClose={closePreview}
         />
       )}
-      {toast && (
-        <div
-          role="status"
-          className="fixed right-6 top-6 z-[60] rounded-lg bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
-        >
-          {toast}
-        </div>
+
+      {dialog?.type === 'addFolder' && (
+        <FolderNameDialog
+          title="Add Folder"
+          siblings={siblings(folderId)}
+          onSubmit={(name) => {
+            useVaultStore.getState().createFolder(name, folderId);
+            closeDialog();
+            notify('Folder created successfully');
+          }}
+          onClose={closeDialog}
+        />
       )}
+      {dialog?.type === 'rename' && (
+        <FolderNameDialog
+          title="Rename Folder"
+          initialName={dialog.item.name}
+          siblings={siblings(dialog.item.parent_id)}
+          onSubmit={(name) => {
+            useVaultStore.getState().renameFolder(dialog.item.id, name);
+            closeDialog();
+            notify('Folder renamed successfully');
+          }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'update' && (
+        <UpdateDrawer
+          item={dialog.item}
+          onSave={(changes) => {
+            useVaultStore.getState().updateDocument(dialog.item.id, changes);
+            closeDialog();
+            notify('Document updated successfully');
+          }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'move' && (
+        <MoveDrawer
+          items={dialog.items}
+          onMoved={(parentId) => {
+            useVaultStore.getState().move(
+              dialog.items.map((item) => item.id),
+              parentId,
+            );
+            closeDialog();
+            notify(dialog.items.length === 1 ? 'Document moved' : 'Documents moved');
+          }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'remove' && (
+        <RemoveDialog
+          items={dialog.items}
+          onConfirm={() => {
+            useVaultStore.getState().remove(dialog.items.map((item) => item.id));
+            closeDialog();
+            notify(dialog.items.length === 1 ? 'Removed successfully' : 'Documents removed');
+          }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'share' && (
+        <ShareDrawer itemId={dialog.item.id} onClose={closeDialog} />
+      )}
+
+      <UploadOptionsDialog />
+      <UploadTray />
+      <Toast />
     </div>
   );
 }
 
-function Categories() {
+function Categories({ onSelect }: { onSelect: (title: string) => void }) {
   return (
     <section className="w-[272px] shrink-0 overflow-y-auto border-r border-neutral-200">
       <h2 className="border-b border-neutral-200 px-4 py-4 text-base font-semibold">Category</h2>
@@ -325,7 +491,8 @@ function Categories() {
           <li key={category.title} className="py-3">
             <button
               type="button"
-              className={`flex w-full items-center gap-3 border-l-4 px-5 py-2 text-left ${
+              onClick={() => onSelect(category.title)}
+              className={`flex w-full cursor-pointer items-center gap-3 border-l-4 px-5 py-2 text-left ${
                 category.active ? 'border-neutral-900' : 'border-transparent'
               }`}
             >

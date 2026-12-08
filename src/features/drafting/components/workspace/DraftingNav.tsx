@@ -3,6 +3,7 @@ import { cn } from '@business-control-ui/ui';
 import { findFolder } from '../../fixtures/folders';
 import { useFlowCopy } from '../../flow-i18n';
 import { ExpertHelpAction } from '../flow/ExpertHelpAction';
+import { TokenBalance } from '../flow/TokenBalance';
 import { WorkspaceNav } from './WorkspaceHeader';
 
 export type DraftingTab = 'home' | 'templates' | 'drafts';
@@ -12,7 +13,8 @@ const tabClass =
 
 /**
  * Top bar of the drafting entry pages (Figma "Header" on "Draft Onboard - AI Draft"): back to
- * My Documents, the Create Draft · Manage Templates · View My Drafts tabs centred, and expert help.
+ * My Documents, the Create Draft · Manage Templates · View My Drafts tabs centred, expert help and
+ * the token balance.
  */
 export function DraftingNav({
   active,
@@ -38,8 +40,18 @@ export function DraftingNav({
     );
 
   const tabs = [
-    { id: 'home', label: copy.navHome, to: '/drafts/onboarding', search: carry },
-    { id: 'templates', label: copy.navMyTemplate, to: '/drafts/templates', search: carry },
+    {
+      id: 'home',
+      label: copy.navHome,
+      to: '/drafts/onboarding',
+      search: carry,
+    },
+    {
+      id: 'templates',
+      label: copy.navMyTemplate,
+      to: '/drafts/templates',
+      search: carry,
+    },
     { id: 'drafts', label: copy.navMyDraft, to: '/drafts', search: undefined },
   ] as const;
 
@@ -48,7 +60,12 @@ export function DraftingNav({
       onBack={leave}
       backLabel={copy.myDocuments}
       showTitle={false}
-      action={<ExpertHelpAction className="h-9" />}
+      action={
+        <div className="flex items-center gap-3">
+          <ExpertHelpAction className="h-9" />
+          <TokenBalance />
+        </div>
+      }
       centerTabs
       hideAccount
       tabs={

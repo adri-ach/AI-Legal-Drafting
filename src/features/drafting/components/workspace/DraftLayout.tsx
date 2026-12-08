@@ -82,7 +82,7 @@ export function DraftLayout({
   const docked = containerWidth >= DOCK_MIN_WIDTH;
   const tools = useSidebarResize({
     storageKey: 'bu7design-v2-modules-width-v2',
-    defaultWidth: 448,
+    defaultWidth: 472,
     containerWidth,
     otherWidth: 340,
     edge: 'left',
@@ -150,7 +150,7 @@ export function DraftLayout({
         <aside
           aria-label={editorCopy.modules}
           style={docked ? { width: tools.width } : undefined}
-          className="flex min-h-0 w-full min-w-0 shrink-0 gap-2 p-2 lg:w-[448px]"
+          className="flex min-h-0 w-full min-w-0 shrink-0 gap-2 p-2 lg:w-[472px]"
         >
           <ModuleRail
             active={rail.active}

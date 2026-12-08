@@ -5,7 +5,7 @@ import { ReadOnlyDocument } from '../components/document/ReadOnlyDocument';
 import { FormattingToolbar } from '../components/editor/FormattingToolbar';
 import { EditableDocument, type ActiveClause } from '../components/preview/EditableDocument';
 import type { SelectedClause } from '../components/preview/assistant';
-import { findTemplate } from '../fixtures/templates';
+import { draftTemplate } from '../template-definition';
 import { findConflicts } from '../progress';
 import { draftFileName } from '../repository';
 import { permissionLabel, useShareCopy } from '../share-i18n';
@@ -37,7 +37,7 @@ export function SharedDocumentPage({ token }: { token: string }) {
   }
 
   const { draft, share } = match;
-  const template = findTemplate(draft.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   if (!template) return null;
   if (share.status === 'invited') return <TermsGate draft={draft} share={share} />;
 
@@ -137,7 +137,7 @@ function TermsGate({ draft, share }: { draft: Draft; share: DraftShare }) {
 }
 
 function RecipientEditor({ draft }: { draft: Draft }) {
-  const template = findTemplate(draft.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   const [selected, setSelected] = useState<SelectedClause | null>(null);
   const [zoom, setZoom] = useState(100);
   const [active, setActive] = useState<ActiveClause | null>(null);

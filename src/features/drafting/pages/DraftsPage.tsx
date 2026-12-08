@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router';
 import { Pagination, cn } from '@business-control-ui/ui';
 import addIcon from '../assets/add.svg';
 import searchIcon from '../assets/search.svg';
-import { TokenCostNotice } from '../components/flow/TokenCostNotice';
 import { DraftingNav } from '../components/workspace/DraftingNav';
 import { useFlowCopy } from '../flow-i18n';
 import { draftStatus, draftUpdatedAt, listDrafts, type DraftListStatus } from '../repository';
@@ -282,7 +281,6 @@ export function DraftsPage() {
           </div>
         </div>
       </main>
-      <TokenCostNotice />
     </div>
   );
 }
@@ -321,7 +319,10 @@ function DraftRow({
             year: 'numeric',
           })}
           <span className="mt-1 block text-xs">
-            {updatedAt.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
+            {updatedAt.toLocaleTimeString(dateLocale, {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
           </span>
         </time>
       </td>

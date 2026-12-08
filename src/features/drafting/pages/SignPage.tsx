@@ -5,7 +5,7 @@ import { Button, cn } from '@business-control-ui/ui';
 import { ReadOnlyDocument } from '../components/document/ReadOnlyDocument';
 import { WorkspaceNav } from '../components/workspace/WorkspaceHeader';
 import { findFolder } from '../fixtures/folders';
-import { findTemplate } from '../fixtures/templates';
+import { draftTemplate } from '../template-definition';
 import { useDraftingLanguage } from '../i18n';
 import { pdfFileName } from '../repository';
 import { useShareCopy } from '../share-i18n';
@@ -22,7 +22,7 @@ export function SignPage({ draftId }: { draftId: string }) {
   const { copy: base } = useDraftingLanguage();
   const navigate = useNavigate();
   const draft = useDraftingStore((s) => s.drafts[draftId]);
-  const template = findTemplate(draft?.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   const preselected = draft ? preselectedAction(draft.intent) : null;
   const [action, setAction] = useState<SignAction | null>(preselected);
   const [done, setDone] = useState<Exclude<SignAction, 'emeterai'> | null>(null);
@@ -72,7 +72,10 @@ export function SignPage({ draftId }: { draftId: string }) {
               if (!action) return;
               // e-Meterai continues at node B: billing and quota, placement, OTP.
               if (action === 'emeterai') {
-                void navigate({ to: '/drafts/$draftId/stamp', params: { draftId } });
+                void navigate({
+                  to: '/drafts/$draftId/stamp',
+                  params: { draftId },
+                });
                 return;
               }
               useDraftingStore.getState().chooseSignAction(draftId, action);
@@ -99,7 +102,12 @@ function ActionPanel({
   onContinue: () => void;
 }) {
   const { copy } = useShareCopy();
-  const options: Array<{ key: SignAction; icon: ReactNode; title: string; body: string }> = [
+  const options: Array<{
+    key: SignAction;
+    icon: ReactNode;
+    title: string;
+    body: string;
+  }> = [
     {
       key: 'esign',
       icon: <PenLine className="size-5" />,

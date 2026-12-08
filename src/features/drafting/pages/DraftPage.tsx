@@ -11,10 +11,7 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { CheckCircle2 } from 'lucide-react';
 import { Button, DialogShell } from '@business-control-ui/ui';
-import { AiLoading } from '../components/flow/AiLoading';
 import { AiPreparedAlert } from '../components/flow/AiPreparedAlert';
-import { Questionnaire } from '../components/flow/Questionnaire';
-import { GenerateConfirmDialog } from '../components/flow/GenerateConfirmDialog';
 import { PreviewWorkspace } from '../components/preview/PreviewWorkspace';
 import { PublishDialog } from '../components/preview/PublishDialog';
 import { PublishingProgress } from '../components/publish/PublishingProgress';
@@ -26,18 +23,12 @@ import { draftAsDocxFile, exportWord } from '../export';
 import { exportPdf } from '../pdf';
 import { useFlowCopy } from '../flow-i18n';
 import { DOC_TYPE_GROUPS } from '../fixtures/doc-types';
-import { findTemplate } from '../fixtures/templates';
+import { draftTemplate } from '../template-definition';
 import { useDraftAutosave } from '../hooks/use-draft-autosave';
 import { useEditTemplate } from '../hooks/use-edit-template';
 import { useDraftingLanguage } from '../i18n';
 import { waitForAi } from '../mock-ai';
-import {
-  dismissGenerateConfirm,
-  generateConfirmDismissed,
-  setPendingTemplateUpload,
-} from '../onboarding';
-import { GENERATION_COST, useAiTokenStore } from '../billing';
-import { CreditBalanceBox } from '../components/flow/CreditBalanceBox';
+import { setPendingTemplateUpload } from '../onboarding';
 import { computeProgress, findConflicts } from '../progress';
 import { MOCK_AUTHOR, useDraftingStore } from '../store';
 import type { Draft, EditMode, Template } from '../types';
@@ -50,9 +41,8 @@ const TemplatePreview = lazy(() =>
 );
 
 /**
- * Full-screen draft page, rendered outside the shell. A draft that has not been generated
- * yet (or `step=questionnaire`) shows the questionnaire beside a live template preview;
- * submitting runs the "AI model generates the draft" loading state and saves it. A saved draft opens in the editor (node A).
+ * Full-screen draft page, rendered outside the shell: the editor, with the questionnaire as one of
+ * its left-hand modules.
  */
 export function DraftPage({
   draftId,
@@ -73,7 +63,7 @@ export function DraftPage({
   const { copy: flowCopy } = useFlowCopy();
   const navigate = useNavigate();
   const draft = useDraftingStore((s) => s.drafts[draftId]);
-  const template = findTemplate(draft?.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   const editTemplate = useEditTemplate(draftId);
 
   if (!draft || !template) {
@@ -159,54 +149,15 @@ export function DraftPage({
     DOC_TYPE_GROUPS.flatMap((group) => group.docTypes).find(
       (type) => type.id === draft.meta.docTypeId,
     )?.label[locale] ?? '';
-  return draft.status === 'questionnaire' || step === 'questionnaire' ? (
-    <QuestionnaireView
-      draft={draft}
-      template={template}
-      views={views}
-      focusTarget={focus}
-      backLabel={from === 'drafts' ? flowCopy.draftList : flowCopy.createDraft}
-      onLeave={() =>
-        void (from === 'drafts'
-          ? navigate({ to: '/drafts' })
-          : navigate({
-              to: '/drafts/onboarding',
-              search: draft.folderId ? { folderId: draft.folderId } : {},
-            }))
-      }
-      onGenerated={() =>
-        void navigate(
-          from
-            ? { to: '/drafts/$draftId', params: { draftId }, search: { from } }
-            : { to: '/drafts/$draftId', params: { draftId } },
-        )
-      }
-    />
-  ) : (
+  return (
     <EditorView
+      key={draft.id}
       draft={draft}
       template={template}
       views={views}
       docTypeLabel={docTypeLabel}
       from={from}
-      onEditInputs={() =>
-        void navigate({
-          to: '/drafts/$draftId',
-          params: { draftId },
-          search: from ? { step: 'questionnaire', from } : { step: 'questionnaire' },
-        })
-      }
-      onJump={(target) =>
-        void navigate({
-          to: '/drafts/$draftId',
-          params: { draftId },
-          search: {
-            step: 'questionnaire',
-            focus: target,
-            ...(from ? { from } : {}),
-          },
-        })
-      }
+      focusTarget={focus}
     />
   );
 }
@@ -217,161 +168,20 @@ interface DraftViews {
   templateView?: ReactNode;
 }
 
-function QuestionnaireView({
-  draft,
-  template,
-  views,
-  focusTarget,
-  backLabel,
-  onLeave,
-  onGenerated,
-}: {
-  draft: Draft;
-  template: Template;
-  views: DraftViews;
-  focusTarget?: string;
-  backLabel: string;
-  onLeave: () => void;
-  /** The draft is saved; open it in the editor. */
-  onGenerated: () => void;
-}) {
-  const { copy } = useFlowCopy();
-  const store = useDraftingStore.getState();
-  const [generating, setGenerating] = useState(false);
-  const [confirmSkip, setConfirmSkip] = useState(false);
-  const [confirmGenerate, setConfirmGenerate] = useState(false);
-  const aiTokens = useAiTokenStore((s) => s.tokens);
-  const id = draft.id;
-  // Changing the answers of a saved draft counts as editing it; a new draft is not saved yet.
-  useDraftAutosave(id, { enabled: draft.status === 'draft' && !draft.published });
-  const dismissAiPrepared = useCallback(
-    () => useDraftingStore.getState().dismissAiPrepared(id),
-    [id],
-  );
-  // Saves the draft as it stands and opens the editor, without the AI generation step.
-  const skipToEditor = () => {
-    useDraftingStore.getState().saveGenerated(id);
-    onGenerated();
-  };
-
-  // "AI model generates the draft", then save it to its folder.
-  useEffect(() => {
-    if (!generating) return;
-    let cancelled = false;
-    void waitForAi().then(() => {
-      if (cancelled) return;
-      useAiTokenStore.getState().charge(id, GENERATION_COST);
-      useDraftingStore.getState().saveGenerated(id);
-      onGenerated();
-    });
-    return () => {
-      cancelled = true;
-    };
-    // Runs once per submit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generating]);
-
-  return (
-    <div className="bg-neutral-75 flex h-screen flex-col text-neutral-800">
-      <EditorHeader
-        backLabel={backLabel}
-        onBack={onLeave}
-        name={draft.name}
-        onRename={(name) => store.rename(id, name)}
-        published={Boolean(draft.published)}
-        approvalPending={Boolean(draft.approval)}
-        onPublish={() => undefined}
-        locked
-      />
-      {generating ? (
-        <AiLoading title={copy.generatingTitle} body={copy.generatingBody} />
-      ) : (
-        <>
-          {draft.aiPrepared && (
-            <AiPreparedAlert
-              title={copy.aiPreparedTitle}
-              body={copy.aiPreparedBody}
-              onDismiss={dismissAiPrepared}
-            />
-          )}
-          <Questionnaire
-            template={template}
-            draft={draft}
-            focusTarget={focusTarget}
-            viewSwitch={views.viewSwitch}
-            templateView={views.templateView}
-            onGenerate={() =>
-              generateConfirmDismissed() ? setGenerating(true) : setConfirmGenerate(true)
-            }
-            onSkip={() => setConfirmSkip(true)}
-            actions={{
-              setAnswer: (key, value) => store.setAnswer(id, key, value),
-              addParty: (party) => store.addParty(id, party),
-              updateParty: (partyId, patch) => store.updateParty(id, partyId, patch),
-              removeParty: (partyId) => store.removeParty(id, partyId),
-              setLanguage: (language) => store.setLanguage(id, language),
-              setPreviewMode: (mode) => store.setPreviewMode(id, mode),
-              setCompanyFact: (field, value) => store.setCompanyFact(id, field, value),
-              setIntent: (key, value) => store.setIntent(id, key, value),
-              setInputs: (inputs) => store.setInputs(id, inputs),
-            }}
-          />
-          <DialogShell
-            open={confirmSkip}
-            onOpenChange={setConfirmSkip}
-            title={copy.skipConfirmTitle}
-            closeLabel={copy.keepReviewing}
-            maxWidth="440px"
-            footer={
-              <>
-                <span />
-                <div className="flex gap-3">
-                  <Button variant="outline-secondary" onClick={() => setConfirmSkip(false)}>
-                    {copy.keepReviewing}
-                  </Button>
-                  <Button variant="primary" onClick={skipToEditor}>
-                    {copy.skipToEditor}
-                  </Button>
-                </div>
-              </>
-            }
-          >
-            <p className="px-6 py-5 text-sm text-neutral-600">{copy.skipConfirmBody}</p>
-          </DialogShell>
-          <GenerateConfirmDialog
-            open={confirmGenerate}
-            kind="draft"
-            balance={aiTokens}
-            onCancel={() => setConfirmGenerate(false)}
-            onConfirm={(dontShowAgain) => {
-              if (dontShowAgain) dismissGenerateConfirm();
-              setConfirmGenerate(false);
-              setGenerating(true);
-            }}
-          />
-        </>
-      )}
-    </div>
-  );
-}
-
 function EditorView({
   draft,
   template,
   views,
   docTypeLabel,
   from,
-  onEditInputs,
-  onJump,
+  focusTarget,
 }: {
   draft: Draft;
   template: Template;
   views: DraftViews;
   docTypeLabel: string;
   from?: 'drafts';
-  onEditInputs: () => void;
-  /** A value in the document was clicked: open the questionnaire on the input behind it. */
-  onJump: (target: string) => void;
+  focusTarget?: string;
 }) {
   const { copy } = useDraftingLanguage();
   const { copy: flowCopy } = useFlowCopy();
@@ -385,10 +195,10 @@ function EditorView({
     flush: () => clauseFlushRef.current?.(),
   });
   const [confirmReset, setConfirmReset] = useState(false);
-  const generated = useAiTokenStore((s) =>
-    s.lastGeneration?.draftId === draftId ? s.lastGeneration : null,
+  const dismissAiPrepared = useCallback(
+    () => useDraftingStore.getState().dismissAiPrepared(draftId),
+    [draftId],
   );
-  const clearGenerated = useCallback(() => useAiTokenStore.getState().clearLastGeneration(), []);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -504,11 +314,11 @@ function EditorView({
         }}
       />
 
-      {generated && (
+      {draft.aiPrepared && (
         <AiPreparedAlert
-          title={flowCopy.draftReadyTitle}
-          body={flowCopy.draftReadyBody(generated.used)}
-          onDismiss={clearGenerated}
+          title={flowCopy.aiPreparedTitle}
+          body={flowCopy.aiPreparedBody}
+          onDismiss={dismissAiPrepared}
         />
       )}
 
@@ -521,8 +331,7 @@ function EditorView({
         total={progress.total}
         editMode={editMode}
         onLaunch={launch}
-        onJump={onJump}
-        onEditInputs={onEditInputs}
+        focusTarget={focusTarget}
         onExportWord={() => exportWord(template, draft)}
         onExportPdf={() => exportPdf(template, draft)}
         onReset={() => setConfirmReset(true)}
@@ -604,7 +413,6 @@ function EditorView({
                 onClick={() => {
                   store.reset(draftId);
                   setConfirmReset(false);
-                  onEditInputs();
                 }}
               >
                 {copy.reset}
@@ -654,8 +462,6 @@ function EditorView({
               : copy.leaveDraftBody}
         </p>
       </DialogShell>
-
-      <CreditBalanceBox />
 
       {toast && (
         <div

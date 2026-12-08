@@ -95,8 +95,7 @@ export function SaveTemplatePage({
       },
     );
   };
-  const reviewNow = () => {
-    setReviewOpen(false);
+  const reviewUpload = () =>
     uploadThen(
       (template) =>
         void navigate({
@@ -105,13 +104,18 @@ export function SaveTemplatePage({
           search: folderId ? { folderId } : {},
         }),
     );
-  };
   // The draft links back to the template's revision, which only exists once extraction is done.
   const generate = (template: DocumentTemplate) => {
     if (template.activeRevisionId) start(fromAutomationTemplate(template));
     else setExtracting(template);
   };
+  // Uploading runs the AI extraction, so both choices confirm the token charge first.
+  const confirmReview = useGenerateConfirm((_: true) => reviewUpload(), 'extract');
   const confirmStart = useGenerateConfirm((_: true) => uploadThen(generate));
+  const reviewNow = () => {
+    setReviewOpen(false);
+    confirmReview.ask(true);
+  };
   const generateNow = () => {
     setReviewOpen(false);
     confirmStart.ask(true);
@@ -133,7 +137,10 @@ export function SaveTemplatePage({
       <PendingTemplateExtraction
         template={extracting}
         onBack={() =>
-          void navigate({ to: '/drafts/templates', search: folderId ? { folderId } : {} })
+          void navigate({
+            to: '/drafts/templates',
+            search: folderId ? { folderId } : {},
+          })
         }
         onReady={(template) => start(fromAutomationTemplate(template))}
       />
@@ -146,7 +153,10 @@ export function SaveTemplatePage({
         // Prototype: every "Create Draft" button opens the onboarding. Cancel still returns
         // to wherever the upload page was opened from.
         onBack={() =>
-          void navigate({ to: '/drafts/onboarding', search: folderId ? { folderId } : {} })
+          void navigate({
+            to: '/drafts/onboarding',
+            search: folderId ? { folderId } : {},
+          })
         }
         backLabel={copy.navHome}
         flat
@@ -264,13 +274,16 @@ export function SaveTemplatePage({
           onClose={() => setReviewOpen(false)}
         />
       )}
-      <GenerateConfirmDialog
-        {...confirmStart.dialogProps}
-        onCancel={() => {
-          confirmStart.dialogProps.onCancel();
-          setReviewOpen(true);
-        }}
-      />
+      {[confirmReview, confirmStart].map(({ dialogProps }) => (
+        <GenerateConfirmDialog
+          key={dialogProps.kind}
+          {...dialogProps}
+          onCancel={() => {
+            dialogProps.onCancel();
+            setReviewOpen(true);
+          }}
+        />
+      ))}
     </div>
   );
 }

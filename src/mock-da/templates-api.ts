@@ -5,7 +5,12 @@ import type {
   TemplateImport,
   TemplateRevision,
 } from '@da/features/templates/types';
+import { exportHtmlAsDocx } from '@business-control-ui/word-editor';
 import { DOC_TYPE_GROUPS } from '@/features/drafting/fixtures/doc-types';
+import { blockHtml } from '@/features/drafting/generated-template';
+import { fixtureTemplateId } from '@/features/drafting/onboarding';
+import { useDraftingStore } from '@/features/drafting/store';
+import { defaultDefinition } from '@/features/drafting/template-definition';
 import { usePrototypeStore } from '@/prototype/prototype-store';
 import { ApiError } from './api-client';
 
@@ -21,30 +26,11 @@ const LATENCY_MS = 350;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Keys match the `{{placeholders}}` in public/sample-template.docx (a service agreement).
-const FIELDS: TemplateField[] = [
-  { key: 'nomor_perjanjian', label: 'Agreement number', type: 'text', group: 'Agreement', binding: { source: 'manual' }, sampleValue: 'SA/2026/001' },
-  { key: 'tanggal_perjanjian', label: 'Agreement date', type: 'date', group: 'Agreement', binding: { source: 'questionnaire', key: 'tanggal_perjanjian' }, sampleValue: '1 December 2026' },
-  { key: 'tempat_penandatanganan', label: 'Place of signing', type: 'text', group: 'Agreement', binding: { source: 'questionnaire', key: 'tempat_penandatanganan' }, sampleValue: 'Jakarta' },
-  { key: 'nama_penyedia', label: 'Provider name', type: 'text', group: 'Parties', binding: { source: 'company', field: 'name' }, sampleValue: 'PT Achilles Sistem Indonesia' },
-  { key: 'alamat_penyedia', label: 'Provider address', type: 'address', group: 'Parties', binding: { source: 'company', field: 'address' }, sampleValue: 'Jl. Jend. Sudirman Kav. 52-53, Jakarta' },
-  { key: 'wakil_penyedia', label: 'Provider representative', type: 'text', group: 'Parties', binding: { source: 'manual' }, sampleValue: 'Rina Wijaya' },
-  { key: 'nama_klien', label: 'Client name', type: 'text', group: 'Parties', binding: { source: 'party', role: 'client', field: 'name' }, sampleValue: 'PT Mitra Usaha' },
-  { key: 'alamat_klien', label: 'Client address', type: 'address', group: 'Parties', binding: { source: 'party', role: 'client', field: 'address' }, sampleValue: 'Jl. Gatot Subroto 12, Jakarta' },
-  { key: 'wakil_klien', label: 'Client representative', type: 'text', group: 'Parties', binding: { source: 'party', role: 'client', field: 'representativeName' }, sampleValue: 'Budi Santoso' },
-  { key: 'lingkup_jasa', label: 'Scope of services', type: 'text', group: 'Scope', binding: { source: 'questionnaire', key: 'lingkup_jasa' }, sampleValue: 'Software development services' },
-  { key: 'tanggal_mulai', label: 'Start date', type: 'date', group: 'Term', binding: { source: 'questionnaire', key: 'tanggal_mulai' }, sampleValue: '1 January 2027' },
-  { key: 'tanggal_berakhir', label: 'End date', type: 'date', group: 'Term', binding: { source: 'questionnaire', key: 'tanggal_berakhir' }, sampleValue: '31 December 2027' },
-  { key: 'biaya_jasa', label: 'Service fee', type: 'money', group: 'Fees', binding: { source: 'questionnaire', key: 'biaya_jasa' }, sampleValue: 'Rp 50.000.000' },
-  { key: 'hukum_yang_berlaku', label: 'Governing law', type: 'text', group: 'Disputes', binding: { source: 'manual' }, sampleValue: 'Hukum Republik Indonesia' },
-];
-
 interface Entry {
   template: DocumentTemplate;
   file?: File;
   importStartedAt: number;
   failed: boolean;
-  fields: TemplateField[];
 }
 
 const store = new Map<string, Entry>();
@@ -80,7 +66,7 @@ function makeTemplate(id: string, name: string, docTypeId: string, filename: str
   makeTemplate('tpl-nda', 'Mutual NDA – Vendor', 'nda', 'Mutual_NDA_Vendor.docx', true, '2026-10-02T09:00:00Z'),
   makeTemplate('tpl-service', 'Service Agreement – Consulting', 'service_agreement', 'Service_Agreement.docx', true, '2026-10-20T09:00:00Z'),
 ].forEach((template) =>
-  store.set(template.id, { template, importStartedAt: 0, failed: false, fields: FIELDS }),
+  store.set(template.id, { template, importStartedAt: 0, failed: false }),
 );
 
 function get(id: string): Entry {
@@ -104,11 +90,22 @@ function stage(entry: Entry): TemplateImport['status'] {
   return 'ready';
 }
 
-let sampleFile: Promise<File> | null = null;
-const loadSample = () =>
-  (sampleFile ??= fetch(`${import.meta.env.BASE_URL}sample-template.docx`)
-    .then((response) => response.blob())
-    .then((blob) => new File([blob], 'template.docx', { type: DOCX })));
+/** The saved paragraphs and fields, or the untouched ones for the template's doc type. */
+export const definitionOf = (templateId: string) =>
+  useDraftingStore.getState().templateDefinitions[templateId] ??
+  defaultDefinition(fixtureTemplateId(get(templateId).template.docTypeId));
+
+/** The .docx for a template nobody has uploaded or saved this session, built from its paragraphs. */
+const builtFiles = new Map<string, Promise<File>>();
+function buildFile(templateId: string) {
+  const html = definitionOf(templateId).blocks.map(blockHtml).join('\n');
+  const built =
+    builtFiles.get(html) ??
+    exportHtmlAsDocx(html).then((blob) => new File([blob], 'template.docx', { type: DOCX }));
+  builtFiles.set(html, built);
+  built.catch(() => builtFiles.delete(html));
+  return built;
+}
 
 export const templatesApi = {
   list: async (
@@ -130,7 +127,7 @@ export const templatesApi = {
     const id = `tpl-${crypto.randomUUID().slice(0, 8)}`;
     const template = makeTemplate(id, name, docTypeId, file.name, false, new Date().toISOString());
     const failed = prototype.consumeFailure('extract');
-    store.set(id, { template, file, importStartedAt: Date.now(), failed, fields: FIELDS });
+    store.set(id, { template, file, importStartedAt: Date.now(), failed });
     return template;
   },
   detail: async (id: string): Promise<DocumentTemplate> => {
@@ -155,14 +152,13 @@ export const templatesApi = {
   },
   loadFile: async (templateId: string) => {
     const entry = get(templateId);
-    const file = entry.file ?? (await loadSample());
+    const file = entry.file ?? (await buildFile(templateId));
     return { file, contentVersion: entry.template.contentVersion, name: entry.template.name };
   },
-  saveTemplateFile: async (templateId: string, file: Blob, _contentVersion: number, fields?: TemplateField[]) => {
+  saveTemplateFile: async (templateId: string, file: Blob, _contentVersion: number, _fields?: TemplateField[]) => {
     await sleep(600);
     const entry = get(templateId);
     entry.file = new File([file], 'template.docx', { type: DOCX });
-    if (fields) entry.fields = fields;
     entry.template = { ...entry.template, contentVersion: entry.template.contentVersion + 1 };
     return entry.template;
   },
@@ -174,7 +170,7 @@ export const templatesApi = {
       id: importId,
       templateId,
       status,
-      fields: entry.fields,
+      fields: definitionOf(templateId).fields,
       diagnostics: [],
       createdAt: entry.template.createdAt,
       updatedAt: new Date().toISOString(),
@@ -189,7 +185,7 @@ export const templatesApi = {
   },
   revision: async (templateId: string, revisionId: string): Promise<TemplateRevision> => {
     const entry = get(templateId);
-    return { id: revisionId, contentHash: 'mock', candidateVersion: 1, fields: entry.fields, approvedBy: 1, approvedAt: entry.template.createdAt };
+    return { id: revisionId, contentHash: 'mock', candidateVersion: 1, fields: definitionOf(templateId).fields, approvedBy: 1, approvedAt: entry.template.createdAt };
   },
   revisionFile: async (templateId: string) => {
     const { file } = await templatesApi.loadFile(templateId);

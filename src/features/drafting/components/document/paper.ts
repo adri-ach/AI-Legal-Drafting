@@ -18,13 +18,14 @@ export interface Row {
 
 export function expandRows(template: Template, draft: Draft, conflicts: NpwpConflicts): Row[] {
   return template.blocks.flatMap((block, index) => {
+    const key = block.key ?? String(index);
     if (block.repeat !== 'parties') {
       const conflictNpwp = block.conflict === 'company' ? conflicts.company : null;
-      return [{ key: String(index), block, conflictNpwp }];
+      return [{ key, block, conflictNpwp }];
     }
     const parties: Array<Party | undefined> = draft.parties.length ? draft.parties : [undefined];
     return parties.map((party, partyIndex) => ({
-      key: `${index}-${party?.id ?? partyIndex}`,
+      key: `${key}-${party?.id ?? partyIndex}`,
       block,
       party,
       conflictNpwp: party ? (conflicts.parties.get(party.id) ?? null) : null,

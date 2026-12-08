@@ -1,10 +1,31 @@
 import type { CompanyFacts, Draft, Party, Question, Template } from './types';
 import { digits, otherText, parseDuration } from './utils';
 
+/** The company facts a `company` dataset block fills. */
+export const COMPANY_DATASET = [
+  'businessName',
+  'address',
+  'npwp',
+  'signatory',
+  'signatoryTitle',
+] as const;
+
+type AnswerSource = Pick<Draft, 'answers' | 'parties' | 'company'>;
+
+/** A question's raw value: its answer, or the company fact / first party field it is bound to. */
+export function questionValue(question: Question, draft: AnswerSource): string {
+  const bind = question.bind;
+  if (bind?.source === 'company') return draft.company[bind.field] ?? '';
+  if (bind?.source === 'party') return draft.parties[0]?.[bind.field] ?? '';
+  return draft.answers[question.key] ?? '';
+}
+
 /** document-automation's rule, plus parties: the counterparty question needs one named party. */
-export function isAnswered(question: Question, draft: Pick<Draft, 'answers' | 'parties'>) {
+export function isAnswered(question: Question, draft: AnswerSource) {
   if (question.kind === 'party') return draft.parties.some((party) => party.name.trim());
-  const raw = draft.answers[question.key]?.trim();
+  if (question.kind === 'company')
+    return COMPANY_DATASET.every((field) => draft.company[field].trim());
+  const raw = questionValue(question, draft).trim();
   if (question.kind === 'duration') {
     const { count, unit } = parseDuration(raw);
     return Boolean(count && unit);
@@ -31,10 +52,7 @@ export interface DraftProgress {
   sections: SectionProgress[];
 }
 
-export function computeProgress(
-  template: Template,
-  draft: Pick<Draft, 'answers' | 'parties'>,
-): DraftProgress {
+export function computeProgress(template: Template, draft: AnswerSource): DraftProgress {
   const answeredKeys = new Set(
     template.questions.filter((q) => isAnswered(q, draft)).map((q) => q.key),
   );
@@ -65,18 +83,26 @@ export function computeProgress(
   };
 }
 
-/** Required items left: the template's essential questions plus both signing intents. */
-export function remainingRequired(
-  template: Template,
-  draft: Pick<Draft, 'answers' | 'parties' | 'intent'>,
-) {
+/**
+ * Required items left: the template's essential questions, plus both signing intents — except
+ * for a template that maps every placeholder to a question, where the count is its fields only.
+ */
+export function remainingRequired(template: Template, draft: AnswerSource & Pick<Draft, 'intent'>) {
   const { answeredKeys } = computeProgress(template, draft);
   const unanswered = template.questions.filter(
     (q) => q.tier === 'essential' && !answeredKeys.has(q.key),
   ).length;
+  if (isFieldMapped(template)) return unanswered;
   const intents = Object.values(draft.intent).filter((value) => value === null).length;
   return unanswered + intents;
 }
+
+/**
+ * The template asks one question per placeholder (company and party facts included), so its
+ * questionnaire and its Template Fields list the same items.
+ */
+export const isFieldMapped = (template: Pick<Template, 'questions'>) =>
+  template.questions.some((question) => question.bind);
 
 /** DOM id of a questionnaire section heading, for the progress list to scroll to. */
 export const sectionTarget = (id: string) => `qs-${id}`;
@@ -94,9 +120,16 @@ export interface QuestionnaireOutline {
 /** What the draft-progress card lists: every template section plus the signing intents. */
 export function questionnaireOutline(
   template: Template,
-  draft: Pick<Draft, 'answers' | 'parties' | 'intent'>,
+  draft: AnswerSource & Pick<Draft, 'intent'>,
 ): QuestionnaireOutline {
   const { sections } = computeProgress(template, draft);
+  if (isFieldMapped(template)) {
+    return {
+      items: sections,
+      answered: sections.reduce((sum, item) => sum + item.answered, 0),
+      total: sections.reduce((sum, item) => sum + item.total, 0),
+    };
+  }
   const intents = Object.values(draft.intent);
   const signedAnswered = intents.filter((value) => value !== null).length;
   const items = [

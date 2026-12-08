@@ -1,24 +1,29 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import {
   AtSign,
   Building2,
   CalendarDays,
   ChevronDown,
+  Database,
   Hash,
   IdCard,
   Link2,
+  ListChecks,
   MapPin,
   PencilLine,
   Percent,
   Phone,
   Trash2,
+  Timer,
   Type,
+  Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { Label, cn } from '@business-control-ui/ui';
 import type { TemplateField, TemplateFieldType } from '@da/features/templates/types';
 import { useFlowCopy, type FlowCopy } from '../../flow-i18n';
+import { QuestionPreviewLink } from './QuestionPreview';
 import { fieldBox, panel, pillIdle, pillSelected } from '../workspace/styles';
 
 const FIELD_TYPES: TemplateFieldType[] = [
@@ -26,11 +31,13 @@ const FIELD_TYPES: TemplateFieldType[] = [
   'number',
   'money',
   'date',
-  'percent',
+  'dataset',
   'email',
   'phone',
   'address',
   'id_number',
+  'options',
+  'period',
 ];
 type CompanyField = 'name' | 'address' | 'npwp';
 
@@ -47,11 +54,18 @@ const TYPE_ICONS: Record<TemplateFieldType, LucideIcon> = {
   phone: Phone,
   address: MapPin,
   id_number: IdCard,
+  dataset: Database,
+  options: ListChecks,
+  period: Timer,
 };
 
 /** Value of the Binding select: "manual", a company field, or a read-through source. */
 const bindingValue = (field: TemplateField) =>
-  field.binding?.source === 'company' ? field.binding.field : (field.binding?.source ?? 'manual');
+  field.binding?.source === 'company'
+    ? field.binding.field
+    : field.binding?.source === 'dataset'
+      ? `dataset:${field.binding.dataset}`
+      : (field.binding?.source ?? 'manual');
 
 const readThroughLabel = (field: TemplateField, copy: FlowCopy) => {
   if (field.binding?.source === 'questionnaire')
@@ -64,6 +78,8 @@ const readThroughLabel = (field: TemplateField, copy: FlowCopy) => {
 const nextBinding = (field: TemplateField, value: string): TemplateField['binding'] => {
   if (value === field.binding?.source) return field.binding;
   if (value === 'manual') return { source: 'manual' };
+  if (value.startsWith('dataset:'))
+    return { source: 'dataset', dataset: value.slice(8) as 'company' | 'partners' };
   return { source: 'company', field: value as CompanyField };
 };
 
@@ -115,7 +131,6 @@ export function DynamicFieldsPanel({
         label: '',
         type: 'text',
         required: false,
-        group: copy.fieldDefaultGroup,
         binding: { source: 'manual' },
       },
     ]);
@@ -147,19 +162,20 @@ export function DynamicFieldsPanel({
           <p className="px-2 py-4 text-sm text-neutral-600">{copy.noDynamicFields}</p>
         )}
         {fields.map((field, index) => (
-          <FieldCard
-            key={index}
-            index={index}
-            field={field}
-            disabled={disabled}
-            copy={copy}
-            defaultOpen={!readOnly && (index === 0 || (!field.key && !field.label))}
-            focusNonce={focus && focus.key === field.key ? focus.nonce : undefined}
-            onUpdate={(change) => update(index, change)}
-            onReveal={onReveal}
-            onRenameKey={onRenameKey}
-            onRemove={() => onChange?.(fields.filter((_field, current) => current !== index))}
-          />
+          <Fragment key={index}>
+            <FieldCard
+              index={index}
+              field={field}
+              disabled={disabled}
+              copy={copy}
+              defaultOpen={!readOnly && (index === 0 || (!field.key && !field.label))}
+              focusNonce={focus && focus.key === field.key ? focus.nonce : undefined}
+              onUpdate={(change) => update(index, change)}
+              onReveal={onReveal}
+              onRenameKey={onRenameKey}
+              onRemove={() => onChange?.(fields.filter((_field, current) => current !== index))}
+            />
+          </Fragment>
         ))}
         {!disabled && (
           <button
@@ -232,6 +248,14 @@ function FieldCard({
     ['npwp', copy.bindingCompanyNpwp, IdCard],
   ];
   if (readThrough && field.binding) bindings.push([field.binding.source, readThrough, Link2]);
+  // A dataset block reads a whole record: your company profile or a business partner.
+  if (field.members?.length || field.binding?.source === 'dataset')
+    bindings.splice(
+      0,
+      bindings.length,
+      ['dataset:company', copy.datasetSourceCompany, Building2],
+      ['dataset:partners', copy.datasetSourcePartners, Users],
+    );
   return (
     <details
       ref={ref}
@@ -252,14 +276,22 @@ function FieldCard({
           <TypeIcon aria-hidden="true" className="size-3.5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block break-words font-medium text-neutral-900">
-            {field.label || field.key || copy.newPlaceholder}
+          <span className="flex items-start gap-1">
+            <span className="min-w-0 break-words font-medium text-neutral-900">
+              {field.label || field.key || copy.newPlaceholder}
+            </span>
+            {field.key && <QuestionPreviewLink field={field} />}
           </span>
           {field.key && (
             <span className="block truncate font-mono text-[11px] text-neutral-500">
               {`{{${field.key}}}`}
             </span>
           )}
+          {field.members?.length ? (
+            <span className="mt-0.5 block break-words font-mono text-[11px] text-neutral-500">
+              {copy.datasetFills} {field.members.map((member) => `{{${member}}}`).join(' · ')}
+            </span>
+          ) : null}
         </span>
         {field.required && (
           <span className="bg-warning-50 text-warning-700 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium">
@@ -308,7 +340,10 @@ function FieldCard({
                 key={type}
                 name={id('type')}
                 checked={field.type === type}
-                onSelect={() => onUpdate({ type })}
+                // Only a dataset reads from a source; any other type is entered when drafting.
+                onSelect={() =>
+                  onUpdate(type === 'dataset' ? { type } : { type, binding: { source: 'manual' } })
+                }
                 className="flex-col justify-center gap-1 px-1 py-2 text-center text-[11px]"
               >
                 <Icon aria-hidden="true" className="size-4" />
@@ -317,29 +352,71 @@ function FieldCard({
             );
           })}
         </ChoiceGroup>
-        <ChoiceGroup legend={copy.fieldBinding}>
-          {bindings.map(([value, label, Icon]) => (
-            <Choice
-              key={value}
-              name={id('binding')}
-              checked={bindingValue(field) === value}
-              onSelect={() => onUpdate({ binding: nextBinding(field, value) })}
-              className="gap-2 px-2.5 py-2 text-xs"
-            >
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1 break-words">{label}</span>
-            </Choice>
-          ))}
-        </ChoiceGroup>
-        <div className="space-y-1.5">
-          <Label htmlFor={id('group')}>{copy.fieldGroup}</Label>
-          <input
-            id={id('group')}
-            className={inputClass}
-            value={field.group ?? copy.fieldDefaultGroup}
-            onChange={(event) => onUpdate({ group: event.target.value })}
-          />
-        </div>
+        {field.type === 'options' && (
+          <div className="space-y-1.5">
+            <Label>{copy.fieldOptions}</Label>
+            <p className="text-[11px] leading-4 text-neutral-500">{copy.fieldOptionsHelp}</p>
+            <ol className="flex flex-col gap-1.5">
+              {(field.options ?? []).map((option, index) => (
+                <li key={index} className="flex items-center gap-2">
+                  <input
+                    aria-label={`${copy.fieldOptions} ${index + 1}`}
+                    className={inputClass}
+                    disabled={disabled}
+                    value={option}
+                    onChange={(event) =>
+                      onUpdate({
+                        options: (field.options ?? []).map((current, at) =>
+                          at === index ? event.target.value : current,
+                        ),
+                      })
+                    }
+                  />
+                  {!disabled && (
+                    <button
+                      type="button"
+                      aria-label={copy.removeOption}
+                      onClick={() =>
+                        onUpdate({ options: (field.options ?? []).filter((_, at) => at !== index) })
+                      }
+                      className="grid size-8 shrink-0 place-items-center rounded-md text-neutral-500 hover:bg-neutral-100"
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                    </button>
+                  )}
+                </li>
+              ))}
+              <li className={cn(inputClass, 'bg-neutral-50 text-neutral-500')}>
+                {copy.otherOption}
+              </li>
+            </ol>
+            {!disabled && (
+              <button
+                type="button"
+                onClick={() => onUpdate({ options: [...(field.options ?? []), ''] })}
+                className="text-xs font-medium text-neutral-800 hover:underline"
+              >
+                {copy.addOption}
+              </button>
+            )}
+          </div>
+        )}
+        {field.type === 'dataset' && (
+          <ChoiceGroup legend={copy.fieldBinding}>
+            {bindings.map(([value, label, Icon]) => (
+              <Choice
+                key={value}
+                name={id('binding')}
+                checked={bindingValue(field) === value}
+                onSelect={() => onUpdate({ binding: nextBinding(field, value) })}
+                className="gap-2 px-2.5 py-2 text-xs"
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 break-words">{label}</span>
+              </Choice>
+            ))}
+          </ChoiceGroup>
+        )}
         <label className="flex min-h-[34px] cursor-pointer items-center justify-between gap-3 rounded-sm bg-neutral-50 px-2.5 text-xs font-medium text-neutral-800">
           {copy.fieldRequired}
           <input

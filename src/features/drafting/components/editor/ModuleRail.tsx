@@ -15,7 +15,7 @@ const ORDER: EditorModule[] = [
   'tools',
 ];
 
-/** Left icon rail (Figma "Sidebar Group"): each icon swaps the module card beside it. */
+/** Left rail (Figma "Sidebar Group", plus a label under each icon): swaps the module card beside it. */
 export function ModuleRail({
   active,
   onChange,
@@ -47,7 +47,7 @@ export function ModuleRail({
       aria-label={copy.modules}
       aria-orientation="vertical"
       onKeyDown={onKeyDown}
-      className="flex w-14 shrink-0 flex-col items-center gap-3 self-start rounded-lg bg-white p-2"
+      className="flex w-20 shrink-0 flex-col gap-1 self-start rounded-lg bg-white p-1.5"
     >
       {ORDER.map((module) => {
         const selected = active === module;
@@ -63,19 +63,26 @@ export function ModuleRail({
             aria-selected={selected}
             aria-controls="module-card"
             aria-label={label}
-            title={label}
             tabIndex={selected ? 0 : -1}
             disabled={off}
             onClick={() => onChange(module)}
             className={cn(
-              'relative grid size-10 place-items-center rounded-sm transition-colors',
+              'relative flex w-full flex-col items-center gap-1 rounded-sm py-2 transition-colors',
               selected ? 'bg-progress-50' : 'hover:bg-neutral-100',
               off && 'cursor-not-allowed opacity-40 hover:bg-transparent',
             )}
           >
             <img src={MODULE_ICONS[module]} alt="" width={24} height={24} />
+            <span
+              className={cn(
+                'text-center text-[10px] leading-3',
+                selected ? 'text-link font-medium' : 'text-neutral-700',
+              )}
+            >
+              {label}
+            </span>
             {badge ? (
-              <span className="bg-warning-500 absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-medium text-white">
+              <span className="bg-warning-500 absolute right-2 top-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-medium text-white">
                 {badge}
               </span>
             ) : null}

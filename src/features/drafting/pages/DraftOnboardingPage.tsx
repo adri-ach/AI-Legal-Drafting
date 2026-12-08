@@ -4,7 +4,6 @@ import { Button } from '@business-control-ui/ui';
 import { AiLoading } from '../components/flow/AiLoading';
 import { PreparingQuestionnaire } from '../components/flow/PreparingQuestionnaire';
 import { GenerateConfirmDialog } from '../components/flow/GenerateConfirmDialog';
-import { TokenCostNotice } from '../components/flow/TokenCostNotice';
 import {
   StartDraftGuideDialog,
   type StartGuideChoice,
@@ -12,15 +11,12 @@ import {
 import { AiDraftPanel } from '../components/onboarding/AiDraftPanel';
 import { TemplateHighlights } from '../components/onboarding/TemplateHighlights';
 import { DraftingNav } from '../components/workspace/DraftingNav';
-import { useAiTokenStore } from '../billing';
 import { useFlowCopy } from '../flow-i18n';
 import { useOnboardingTemplates } from '../hooks/use-onboarding-templates';
 import { useGenerateConfirm } from '../hooks/use-generate-confirm';
 import { useStartTemplateDraft } from '../hooks/use-start-template-draft';
 import {
-  dismissGenerateConfirm,
   dismissStartGuide,
-  generateConfirmDismissed,
   newestTemplates,
   type OnboardingTemplate,
   setPendingTemplateUpload,
@@ -68,19 +64,8 @@ export function DraftOnboardingPage({
   const navigate = useNavigate();
   const { starting, startingName, auto, start, startFromPrompt } = useStartTemplateDraft(folderId);
   const library = useOnboardingTemplates(hasTemplates);
-  // Sending the prompt spends AI tokens: ask first, unless "Don't show this again" was confirmed.
-  const aiTokens = useAiTokenStore((s) => s.tokens);
-  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
-  const submitPrompt = (prompt: string) => {
-    if (generateConfirmDismissed()) startFromPrompt(prompt);
-    else setPendingPrompt(prompt);
-  };
-  const confirmPrompt = (dontShowAgain: boolean) => {
-    const prompt = pendingPrompt;
-    setPendingPrompt(null);
-    if (dontShowAgain) dismissGenerateConfirm();
-    if (prompt) startFromPrompt(prompt);
-  };
+  // Sending the prompt or picking a template spends AI tokens: ask first.
+  const confirmPrompt = useGenerateConfirm((prompt: string) => startFromPrompt(prompt));
   const confirmStart = useGenerateConfirm((template: OnboardingTemplate) => start(template));
   const carry = {
     ...(folderId ? { folderId } : {}),
@@ -106,7 +91,10 @@ export function DraftOnboardingPage({
     closeGuide(dontShowAgain);
     if (choice === 'ai') focusPromptOnClose.current = true;
     else if (choice === 'library') {
-      void navigate({ to: '/drafts/templates', search: { ...carry, source: 'mine' as const } });
+      void navigate({
+        to: '/drafts/templates',
+        search: { ...carry, source: 'mine' as const },
+      });
     } else createTemplate();
   };
   const onGuideCloseAutoFocus = (event: Event) => {
@@ -136,7 +124,7 @@ export function DraftOnboardingPage({
         <PreparingQuestionnaire name={startingName} folderId={folderId} />
       ) : (
         <main className="flex min-h-0 flex-1 flex-col items-center gap-14 overflow-y-auto bg-[radial-gradient(ellipse_50%_45%_at_50%_45%,rgba(59,130,246,0.14),rgba(59,130,246,0.04)_55%,transparent_100%)] px-5 pb-10 pt-6">
-          <AiDraftPanel onSubmit={submitPrompt} textareaRef={promptRef} />
+          <AiDraftPanel onSubmit={confirmPrompt.ask} textareaRef={promptRef} />
           <TemplateHighlights
             templates={newestTemplates(library.templates)}
             loading={library.isLoading}
@@ -148,16 +136,8 @@ export function DraftOnboardingPage({
           />
         </main>
       )}
-      {/* The notice sits on the toast layer, above dialogs: hold it until the guide closes. */}
-      {!(guideOpen && !starting) && <TokenCostNotice />}
       <GenerateConfirmDialog {...confirmStart.dialogProps} />
-      <GenerateConfirmDialog
-        open={pendingPrompt !== null}
-        kind="draft"
-        balance={aiTokens}
-        onCancel={() => setPendingPrompt(null)}
-        onConfirm={confirmPrompt}
-      />
+      <GenerateConfirmDialog {...confirmPrompt.dialogProps} />
       <StartDraftGuideDialog
         open={guideOpen && !starting}
         onClose={closeGuide}

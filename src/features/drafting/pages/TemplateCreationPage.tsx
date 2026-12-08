@@ -17,11 +17,12 @@ import { useTemplateEditor } from '../components/template/use-template-editor';
 import { useFlowCopy } from '../flow-i18n';
 import type { DraftShare, TemplateVersion } from '../types';
 import { useLockPageScroll, useTemplateSource } from '../hooks/use-template-source';
+import { useGenerateConfirm } from '../hooks/use-generate-confirm';
 import { useStartTemplateDraft } from '../hooks/use-start-template-draft';
 import { GenerateConfirmDialog } from '../components/flow/GenerateConfirmDialog';
 import { PreparingQuestionnaire } from '../components/flow/PreparingQuestionnaire';
-import { useGenerateConfirm } from '../hooks/use-generate-confirm';
-import { fromAutomationTemplate, type OnboardingTemplate } from '../onboarding';
+import { fromAutomationTemplate, type OnboardingTemplate, fixtureTemplateId } from '../onboarding';
+import { defaultDefinition, definitionFromDocument } from '../template-definition';
 import { MOCK_AUTHOR, useDraftingStore } from '../store';
 
 interface TemplateCreationPageProps {
@@ -88,13 +89,34 @@ export function TemplateCreationPage({ templateId, folderId }: TemplateCreationP
 
   // The template now exists on the server, so the first-time (`templates=none`) preview is over.
   const backToTemplates = () =>
-    void navigate({ to: '/drafts/templates', search: folderId ? { folderId } : {} });
+    void navigate({
+      to: '/drafts/templates',
+      search: folderId ? { folderId } : {},
+    });
   const leave = () => setLeaveOpen(true);
 
-  const save = async (blob: Blob | null) => {
+  // The paragraphs and fields drafts, the questionnaire and the Template tab read from now on.
+  const saveDefinition = (paragraphs: string[]) => {
+    const { templateDefinitions, setTemplateDefinition } = useDraftingStore.getState();
+    const previous =
+      templateDefinitions[templateId] ??
+      defaultDefinition(fixtureTemplateId(template.data?.docTypeId ?? ''));
+    const definition = definitionFromDocument(paragraphs, fields, previous);
+    setTemplateDefinition(templateId, definition);
+    setFields(definition.fields);
+    setSavedFields(JSON.stringify(definition.fields));
+    return definition;
+  };
+
+  const save = async (blob: Blob | null, paragraphs: string[]) => {
+    // An unchanged first save confirms the extraction, so it records the document too.
+    const definition =
+      blob || !useDraftingStore.getState().templateDefinitions[templateId]
+        ? saveDefinition(paragraphs)
+        : undefined;
     if (blob) {
       if (contentVersion.current === undefined) throw new Error(copy.templateUnavailable);
-      const currentFields = fields;
+      const currentFields = definition?.fields ?? fields;
       setSaving(true);
       try {
         const result = await templatesApi.saveTemplateFile(
@@ -111,14 +133,16 @@ export function TemplateCreationPage({ templateId, folderId }: TemplateCreationP
           author: MOCK_AUTHOR,
           contentVersion: result.contentVersion,
         });
-        setSavedFields(JSON.stringify(currentFields));
         setDocumentDirty(false);
       } finally {
         setSaving(false);
       }
     }
     // Stay in the editor after saving; the list is refetched when the user goes back.
-    await client.invalidateQueries({ queryKey: templateKeys.all, refetchType: 'none' });
+    await client.invalidateQueries({
+      queryKey: templateKeys.all,
+      refetchType: 'none',
+    });
     setSavedOpen(true);
   };
 
@@ -232,7 +256,7 @@ interface TemplateWorkspaceProps {
   onRename(name: string): Promise<void>;
   docTypeId?: string;
   onDocTypeChange(docTypeId: string): Promise<void>;
-  onSave(blob: Blob | null): Promise<void>;
+  onSave(blob: Blob | null, paragraphs: string[]): Promise<void>;
   onUse(): void;
 }
 
@@ -259,7 +283,12 @@ function TemplateWorkspace({
   onUse,
 }: TemplateWorkspaceProps) {
   const { copy } = useFlowCopy();
-  const editor = useTemplateEditor({ file, externalDirty: fieldsDirty, onStateChange, onSave });
+  const editor = useTemplateEditor({
+    file,
+    externalDirty: fieldsDirty,
+    onStateChange,
+    onSave,
+  });
   useLockPageScroll();
   const [focus, setFocus] = useState<{ key: string; nonce: number } | null>(null);
   // Which placeholder the document marks: the one clicked there or the field opened in the panel.

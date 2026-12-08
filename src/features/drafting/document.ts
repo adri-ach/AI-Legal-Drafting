@@ -90,14 +90,41 @@ const empty = (id: string, lang: Locale, target: string): ResolvedToken => ({
   target,
 });
 
-const filled = (text: string, target: string): ResolvedToken => ({ state: 'value', text, target });
+const filled = (text: string, target: string): ResolvedToken => ({
+  state: 'value',
+  text,
+  target,
+});
 
 export function resolveToken(id: string, ctx: TokenContext): ResolvedToken {
   const { template, draft, lang } = ctx;
+  const own = template.questions.find((q) => q.key === id);
+
+  // A template with a question per placeholder: the value lives behind that question.
+  if (own?.bind) {
+    const target = questionTarget(id);
+    const raw =
+      own.bind.source === 'party'
+        ? ((ctx.party ?? draft.parties[0])?.[own.bind.field] ?? '')
+        : draft.company[own.bind.field];
+    if (!raw.trim()) return empty(id, lang, target);
+    if (own.kind === 'chips' || own.kind === 'cards' || own.kind === 'options') {
+      const other = otherText(raw);
+      if (other !== null)
+        return other.trim() ? filled(other.trim(), target) : empty(id, lang, target);
+      const option = own.options?.find((o) => o.value === raw);
+      return filled(option ? (option.doc ?? option.label)[lang] : raw, target);
+    }
+    return filled(raw.trim(), target);
+  }
 
   const company = COMPANY_TOKENS[id];
   if (company) {
-    const target = companyTarget(company[1]);
+    // A company dataset block owns the company facts: clicking one opens that block.
+    const block = id.startsWith('company')
+      ? template.questions.find((q) => q.kind === 'company')
+      : undefined;
+    const target = block ? questionTarget(block.key) : companyTarget(company[1]);
     const value = draft.company[company[0]].trim();
     return value ? filled(value, target) : empty(id, lang, target);
   }
@@ -112,15 +139,17 @@ export function resolveToken(id: string, ctx: TokenContext): ResolvedToken {
   const question = template.questions.find((q) => q.key === id);
   const target = questionTarget(id);
   if (!question) return empty(id, lang, target);
+  const placeholder = `[${TOKEN_LABELS[id]?.[lang] ?? question.label[lang]}]`;
   const raw = draft.answers[id]?.trim() ?? '';
-  if (raw === UNDECIDED)
-    return { state: 'undecided', text: `[${TOKEN_LABELS[id]?.[lang] ?? id}]`, target };
+  if (raw === UNDECIDED) return { state: 'undecided', text: placeholder, target };
   if (!raw) {
     return question.standard
       ? { state: 'standard', text: question.standard[lang], target }
-      : empty(id, lang, target);
+      : { state: 'empty', text: placeholder, target };
   }
   switch (question.kind) {
+    case 'percent':
+      return filled(`${raw}%`, target);
     case 'money':
       return filled(fmtMoney(raw), target);
     case 'date':
@@ -134,7 +163,8 @@ export function resolveToken(id: string, ctx: TokenContext): ResolvedToken {
         : empty(id, lang, target);
     }
     case 'chips':
-    case 'cards': {
+    case 'cards':
+    case 'options': {
       const other = otherText(raw);
       if (other !== null) {
         return other.trim() ? filled(other.trim(), target) : empty(id, lang, target);

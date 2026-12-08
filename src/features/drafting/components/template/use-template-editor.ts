@@ -12,7 +12,7 @@ interface UseTemplateEditorOptions {
   externalDirty?: boolean;
   onStateChange?(state: { dirty: boolean; ready: boolean }): void;
   /** Receives the exported .docx, or null when neither the document nor the fields changed. */
-  onSave?(blob: Blob | null): Promise<void>;
+  onSave?(blob: Blob | null, paragraphs: string[]): Promise<void>;
 }
 
 /**
@@ -82,7 +82,18 @@ export function useTemplateEditor({
     setError('');
     try {
       const revision = current.revision;
-      await onSave(dirty || externalDirty ? await current.exportBlob() : null);
+      // Tracked deletions are not part of the text.
+      const paragraphs = current
+        .capturePluginContext()
+        .blocks.map((block) =>
+          [...(block.deletedRanges ?? [])]
+            .reverse()
+            .reduce(
+              (text, range) => text.slice(0, range.start) + text.slice(range.end),
+              block.text,
+            ),
+        );
+      await onSave(dirty || externalDirty ? await current.exportBlob() : null, paragraphs);
       if (editor.current === current && current.revision === revision) setDirty(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : copy.saveTemplateFailed);

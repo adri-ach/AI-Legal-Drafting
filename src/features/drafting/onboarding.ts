@@ -154,20 +154,21 @@ export const dismissStartGuide = () => {
   }
 };
 
-// "Don't show this again" on the questionnaire's generate confirmation (token deduction).
-const GENERATE_CONFIRM_KEY = 'bu7.drafting.generateConfirmDismissed';
+// "Don't show this again" on the token confirmation, remembered per kind of AI action.
+const generateConfirmKey = (kind: 'draft' | 'extract') =>
+  `bu7.drafting.generateConfirmDismissed.${kind}`;
 
-export const generateConfirmDismissed = () => {
+export const generateConfirmDismissed = (kind: 'draft' | 'extract') => {
   try {
-    return localStorage.getItem(GENERATE_CONFIRM_KEY) === '1';
+    return localStorage.getItem(generateConfirmKey(kind)) === '1';
   } catch {
     return false;
   }
 };
 
-export const dismissGenerateConfirm = () => {
+export const dismissGenerateConfirm = (kind: 'draft' | 'extract') => {
   try {
-    localStorage.setItem(GENERATE_CONFIRM_KEY, '1');
+    localStorage.setItem(generateConfirmKey(kind), '1');
   } catch {
     // Ignore: the confirmation shows again next time.
   }

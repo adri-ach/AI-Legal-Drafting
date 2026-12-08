@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
 import { PreparingQuestionnaire } from '../components/flow/PreparingQuestionnaire';
-import { TokenCostNotice } from '../components/flow/TokenCostNotice';
 import { NoTemplatesState } from '../components/onboarding/NoTemplatesState';
 import type { TemplateCardAction } from '../components/onboarding/TemplateCard';
 import {
@@ -174,7 +173,6 @@ export function TemplatesPage({
           </main>
         </>
       )}
-      <TokenCostNotice />
       <GenerateConfirmDialog {...confirmStart.dialogProps} />
       <TemplateManageDialog
         action={manage}

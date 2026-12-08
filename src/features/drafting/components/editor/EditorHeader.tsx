@@ -9,6 +9,7 @@ import { usePreviewCopy } from '../../preview-i18n';
 import { useShareCopy } from '../../share-i18n';
 import type { EditMode, Locale } from '../../types';
 import { ExpertHelpAction } from '../flow/ExpertHelpAction';
+import { TokenBalance } from '../flow/TokenBalance';
 import { DownloadMenu, HeaderDivider, ShareButton } from './header-parts';
 import { actionLabel, outlinedButton } from './header-styles';
 
@@ -44,13 +45,17 @@ function formatSavedAt(iso: string, locale: Locale) {
     month: 'short',
     year: 'numeric',
   });
-  const time = savedAt.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+  const time = savedAt.toLocaleTimeString(dateLocale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   return `${date}, ${time}`;
 }
 
 /**
  * Single editor header (Figma "Header - Editor Page" and "Header - Questionnaire Page", 64px):
- * back, draft identity, autosave time, expert help, edit mode, actions.
+ * back, draft identity, autosave time, expert help, token balance,
+ * edit mode, actions.
  */
 export function EditorHeader({
   backLabel,
@@ -134,7 +139,10 @@ export function EditorHeader({
             {copy.autoSavedAt(formatSavedAt(savedAt, locale))}
           </time>
         )}
-        <ExpertHelpAction />
+        <div className="flex items-center gap-3">
+          <ExpertHelpAction className="h-9" />
+          <TokenBalance />
+        </div>
         {divider}
         {onEditMode && (
           <>

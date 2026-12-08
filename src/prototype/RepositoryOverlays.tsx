@@ -1,180 +1,241 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Share2, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import {
-  DocumentActionsProvider,
-  DocumentUploadDialog,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FilePenLine,
+  FilePlus2,
+  Pencil,
+  Share2,
+  X,
+} from 'lucide-react';
+import {
   EMeteraiFlatIcon,
   ESignatureFlatIcon,
   PdfPreviewPane,
-  type DocumentActionsConfig,
-  type DocumentUploadStrategy,
 } from '@business-control-ui/document-actions';
-import { FilePdfIcon, FileWordIcon } from '@business-control-ui/ui';
-import { usePrototypeStore } from './prototype-store';
-import { sampleDocument } from './sample-document';
-import type { RepositoryDocument } from './RepositoryViews';
-
-/** The shared upload dialog, with a mocked upload. Clicking the dropzone adds a sample file. */
-export function UploadOverlay({
-  open,
-  onOpenChange,
-  onUploaded,
-  onToast,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onUploaded: (documents: RepositoryDocument[]) => void;
-  onToast: (message: string) => void;
-}) {
-  const [sample, setSample] = useState<File[]>();
-  const uploaded = useRef<RepositoryDocument[]>([]);
-
-  useEffect(() => {
-    if (!open) {
-      setSample(undefined);
-      return;
-    }
-    // Capture on window, so the click never reaches the dropzone and no file picker opens.
-    const addSample = (event: MouseEvent) => {
-      const target = event.target as Element;
-      const input = target.closest('[role="dialog"]')?.querySelector('input[type="file"]');
-      if (!input?.parentElement?.contains(target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const kind = usePrototypeStore.getState().sampleDocx ? 'docx' : 'pdf';
-      setSample([new File([sampleDocument()], `Perjanjian_Jasa.${kind}`)]);
-    };
-    window.addEventListener('click', addSample, true);
-    return () => window.removeEventListener('click', addSample, true);
-  }, [open]);
-
-  const strategy = useMemo<DocumentUploadStrategy>(
-    () => ({
-      isReady: true,
-      uploadFile: async (file) => {
-        await new Promise((resolve) => window.setTimeout(resolve, 900));
-        uploaded.current.push({ name: file.name, file, uploadedAt: new Date() });
-        return {};
-      },
-      onUploadSuccess: () => {
-        onUploaded(uploaded.current);
-        uploaded.current = [];
-      },
-    }),
-    [onUploaded],
-  );
-
-  // The dialog only asks its host for toasts; the rest of the config is never read here.
-  const config = useMemo(
-    () =>
-      ({
-        toast: { success: onToast, error: onToast },
-        documentApi: {},
-        queryKeys: { documentDetail: (id: string) => ['prototype-document', id] },
-      }) as unknown as DocumentActionsConfig,
-    [onToast],
-  );
-
-  return (
-    <DocumentActionsProvider config={config}>
-      <DocumentUploadDialog
-        open={open}
-        onOpenChange={onOpenChange}
-        strategy={strategy}
-        initialFiles={sample}
-      />
-    </DocumentActionsProvider>
-  );
-}
+import {
+  DropdownContent,
+  DropdownItem,
+  DropdownPortal,
+  DropdownRoot,
+  DropdownTrigger,
+  FileTypeIcon,
+  getFileTypeCategory,
+} from '@business-control-ui/ui';
+import { DocxPreview } from '@/features/drafting/components/onboarding/DocxPreview';
+import type { VaultAction } from './vault/actions';
+import { loadBlob } from './vault/files';
+import type { VaultItem } from './vault/vault-store';
 
 const ACTION =
-  'flex h-9 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10';
+  'flex h-9 cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10';
 const ARROW =
   'absolute top-1/2 z-10 flex size-14 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 text-white disabled:opacity-30';
 
-function HeaderAction({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function HeaderAction({
+  icon,
+  onClick,
+  children,
+}: {
+  icon: ReactNode;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" className={ACTION}>
+    <button type="button" className={ACTION} onClick={onClick}>
       {icon}
       {children}
     </button>
   );
 }
 
-/** Full-screen preview from the frames; Word files also get an Edit menu button. */
+/** The Word preview's "More" menu. */
+function MoreMenu({ onReview, onNewDraft }: { onReview: () => void; onNewDraft: () => void }) {
+  return (
+    <DropdownRoot modal={false}>
+      <DropdownTrigger asChild>
+        <button type="button" className={ACTION}>
+          More
+          <ChevronDown className="size-4" aria-hidden />
+        </button>
+      </DropdownTrigger>
+      <DropdownPortal>
+        <DropdownContent align="end" className="z-[60] min-w-[240px]">
+          <DropdownItem onSelect={onReview}>
+            <FilePenLine className="size-[18px] shrink-0" aria-hidden />
+            Review document
+          </DropdownItem>
+          <DropdownItem onSelect={onNewDraft}>
+            <FilePlus2 className="size-[18px] shrink-0" aria-hidden />
+            Generate New Legal Draft
+          </DropdownItem>
+        </DropdownContent>
+      </DropdownPortal>
+    </DropdownRoot>
+  );
+}
+
+/** `undefined` while loading, `null` when there is nothing to show. */
+function useBlob(item: VaultItem) {
+  const [loaded, setLoaded] = useState<{ item: VaultItem; blob: Blob | null }>();
+  useEffect(() => {
+    let cancelled = false;
+    loadBlob(item)
+      .catch(() => null)
+      .then((blob) => !cancelled && setLoaded({ item, blob }));
+    return () => {
+      cancelled = true;
+    };
+  }, [item]);
+  return loaded?.item === item ? loaded.blob : undefined;
+}
+
+function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [blob]);
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center p-8">
+      {url && <img src={url} alt={name} className="max-h-full max-w-full object-contain" />}
+    </div>
+  );
+}
+
+function PreviewBody({ item, onDownload }: { item: VaultItem; onDownload: () => void }) {
+  const blob = useBlob(item);
+  const [page, setPage] = useState(1);
+  const category = getFileTypeCategory(item.name);
+  const word = useMemo(
+    () => (blob && category === 'word' ? new File([blob], item.name) : null),
+    [blob, category, item.name],
+  );
+
+  if (blob === undefined) {
+    return <p className="m-auto text-sm text-white">Loading preview…</p>;
+  }
+  if (blob && category === 'pdf') {
+    return (
+      <PdfPreviewPane
+        file={blob}
+        mode="stacked"
+        currentPage={page}
+        onPageChange={setPage}
+        toolbarPlacement="top"
+        onDownload={onDownload}
+        onPrint={() => window.print()}
+        className="bg-transparent"
+      />
+    );
+  }
+  if (blob && category === 'image') return <ImagePreview blob={blob} name={item.name} />;
+  if (word) {
+    return (
+      <div className="mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-hidden bg-neutral-100">
+        <DocxPreview file={word} />
+      </div>
+    );
+  }
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 text-white">
+      <FileTypeIcon fileName={item.name} className="size-12" aria-hidden />
+      <p className="text-sm">Preview is not available for this file.</p>
+      {blob && (
+        <button type="button" className={ACTION} onClick={onDownload}>
+          <Download className="size-4" aria-hidden />
+          Download
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Full-screen preview from the frames; Word files also get Edit and More buttons. */
 export function PreviewOverlay({
   documents,
   index,
   onIndexChange,
+  onAction,
   onClose,
 }: {
-  documents: RepositoryDocument[];
+  documents: VaultItem[];
   index: number;
   onIndexChange: (index: number) => void;
+  onAction: (action: VaultAction) => void;
   onClose: () => void;
 }) {
-  const doc = documents[index];
-  const isPdf = /\.pdf$/i.test(doc.name);
-  const Icon = isPdf ? FilePdfIcon : FileWordIcon;
-  const [page, setPage] = useState(1);
-  // A real PDF dropped on the dialog is shown as it is; anything else uses the sample.
-  const file = useMemo(
-    () => (isPdf && doc.file.size > 0 ? doc.file : sampleDocument()),
-    [doc, isPdf],
-  );
+  const item = documents[index];
+  const navigate = useNavigate();
+  const isWord = getFileTypeCategory(item.name) === 'word';
+  const unavailable = (feature: string) => () => onAction({ type: 'unavailable', feature });
+  const download = () => onAction({ type: 'download', items: [item] });
 
   useEffect(() => {
-    setPage(1);
-  }, [index]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    // A drawer opened on top handles Escape first and marks the event.
+    const onKey = (event: KeyboardEvent) =>
+      event.key === 'Escape' && !event.defaultPrevented && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const download = () => {
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = doc.name.replace(/\.docx?$/i, '.pdf');
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div
       role="dialog"
-      aria-label={doc.name}
+      aria-label={item.name}
       className="fixed inset-0 z-50 flex flex-col bg-neutral-950/90"
     >
       <header className="flex shrink-0 items-center gap-4 px-6 py-3">
         <button type="button" aria-label="Close preview" onClick={onClose} className="text-white">
           <X className="size-6" aria-hidden />
         </button>
-        <Icon className="size-6 shrink-0" aria-hidden />
-        <h1 className="min-w-0 flex-1 truncate text-lg font-medium text-white">{doc.name}</h1>
+        <FileTypeIcon fileName={item.name} className="size-6 shrink-0" aria-hidden />
+        <h1 className="min-w-0 flex-1 truncate text-lg font-medium text-white">{item.name}</h1>
         <div className="flex shrink-0 items-center gap-2">
-          <HeaderAction icon={<ESignatureFlatIcon className="size-4" aria-hidden />}>
+          <HeaderAction
+            icon={<ESignatureFlatIcon className="size-4" aria-hidden />}
+            onClick={unavailable('e-Sign')}
+          >
             e-Sign
           </HeaderAction>
-          <HeaderAction icon={<EMeteraiFlatIcon className="size-4" aria-hidden />}>
+          <HeaderAction
+            icon={<EMeteraiFlatIcon className="size-4" aria-hidden />}
+            onClick={unavailable('e-Meterai')}
+          >
             e-Materai
           </HeaderAction>
           <span className="mx-2 h-6 w-0.5 bg-white/20" aria-hidden />
-          {!isPdf && (
-            <HeaderAction icon={<Pencil className="size-4" aria-hidden />}>
-              Edit
-              <ChevronDown className="size-4" aria-hidden />
-            </HeaderAction>
+          {isWord && (
+            <>
+              <HeaderAction
+                icon={<Pencil className="size-4" aria-hidden />}
+                onClick={unavailable('Word editing')}
+              >
+                Edit
+              </HeaderAction>
+              <MoreMenu
+                onReview={unavailable('Document review')}
+                onNewDraft={() => void navigate({ to: '/drafts/onboarding' })}
+              />
+            </>
           )}
-          <button
-            type="button"
-            className="flex h-9 items-center gap-2 rounded-full bg-[#005cff] px-4 text-sm font-medium text-white"
-          >
-            <Share2 className="size-4" aria-hidden />
-            Share
-          </button>
+          <HeaderAction icon={<Download className="size-4" aria-hidden />} onClick={download}>
+            Download
+          </HeaderAction>
+          {!item.is_shared && (
+            <button
+              type="button"
+              onClick={() => onAction({ type: 'share', item })}
+              className="flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#005cff] px-4 text-sm font-medium text-white"
+            >
+              <Share2 className="size-4" aria-hidden />
+              Share
+            </button>
+          )}
         </div>
       </header>
       <div className="relative flex min-h-0 flex-1">
@@ -187,16 +248,7 @@ export function PreviewOverlay({
         >
           <ChevronLeft className="size-6" aria-hidden />
         </button>
-        <PdfPreviewPane
-          file={file}
-          mode="stacked"
-          currentPage={page}
-          onPageChange={setPage}
-          toolbarPlacement="top"
-          onDownload={download}
-          onPrint={() => window.print()}
-          className="bg-transparent"
-        />
+        <PreviewBody key={item.id} item={item} onDownload={download} />
         <button
           type="button"
           aria-label="Next document"

@@ -28,7 +28,7 @@ import {
 } from '@business-control-ui/document-actions';
 import { PAGE_SIZE } from '../components/document/paper';
 import { ShareDialog } from '../components/share/ShareDialog';
-import { findTemplate } from '../fixtures/templates';
+import { draftTemplate } from '../template-definition';
 import { useDraftingLanguage } from '../i18n';
 import { exportPdf, pdfBlob, pdfPageCount, printPdf } from '../pdf';
 import { usePreviewCopy } from '../preview-i18n';
@@ -59,7 +59,7 @@ export function PublishedDocumentPage({ draftId }: { draftId: string }) {
   const navigate = useNavigate();
   const drafts = useDraftingStore((s) => s.drafts);
   const draft = drafts[draftId];
-  const template = findTemplate(draft?.meta.templateId);
+  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
   const [shareOpen, setShareOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -243,7 +243,9 @@ export function PublishedDocumentPage({ draftId }: { draftId: string }) {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') event.currentTarget.blur();
                 }}
-                style={{ width: `calc(${Math.max(pageInput.length, 1)}ch + 22px)` }}
+                style={{
+                  width: `calc(${Math.max(pageInput.length, 1)}ch + 22px)`,
+                }}
                 className="h-7 rounded-md border border-white/40 bg-transparent px-2.5 text-center text-sm tabular-nums text-[#e8ebed] outline-none transition-colors hover:border-white/60 focus-visible:border-white"
               />
               <span className="text-[rgba(232,235,237,0.7)]">/</span>

@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@business-control-ui/ui": ["./src/packages/ui/index.ts"],
+      "@business-control-ui/document-actions": ["./src/packages/document-actions/index.ts"],
+      "@business-control-ui/document-actions/*": ["./src/packages/document-actions/*"],
+      "@business-control-ui/word-editor": ["./src/packages/word-editor/index.ts"],
+      "@business-control-ui/word-editor/*": ["./src/packages/word-editor/*"]
+    }
+  },
+  "include": ["src", "vite-env.d.ts"]
+}

@@ -1,0 +1,372 @@
+{
+  "documentRepository": {
+    "uploadDialog": {
+      "title": "Upload New Document",
+      "dropzoneText": "Drag and drop files here, or click to browse",
+      "dropzoneActive": "Drop files here",
+      "dropzoneLead": "Drag and drop your files here,",
+      "dropzoneLink": "or click to select",
+      "supportedFormats": "All file types and sizes are supported",
+      "upload": "Upload",
+      "uploadCount": "Upload ({{count}})",
+      "done": "Done",
+      "cancel": "Cancel",
+      "statusUploading": "Uploading…",
+      "statusUploaded": "Uploaded",
+      "removeFile": "Remove file",
+      "toastSuccess": "{{count}} file(s) uploaded successfully",
+      "toastPartial": "{{success}} uploaded, {{failed}} failed",
+      "toastError": "Failed to upload files",
+      "invalidFileType": "File type not supported"
+    },
+    "legacy": {
+      "esign": {
+        "buyDialog": {
+          "title": "Create new e-Signature",
+          "description": "Set up a verified e-Signature for your invoices and other legal documents. Pay a one-time setup fee to activate the feature.",
+          "quantity": "Number of e-Signatures",
+          "addKyc": "I want to create a new e-Signature",
+          "totalAmount": "Total amount",
+          "paygNote": "for one-time setup fee",
+          "paymentDetail": "Payment details",
+          "setup": "1x e-Signature setup",
+          "usage": "{{count}}x e-Signature quota",
+          "tax": "VAT",
+          "existingSignature": "Your existing e-Signature will be replaced when you set up a new one.",
+          "decline": "No, thank you",
+          "payNow": "Pay now",
+          "loading": "Loading e-Signature information…",
+          "loadError": "Unable to load e-Signature information.",
+          "retry": "Try again"
+        },
+        "documentLocation": "Document Location",
+        "steps": {
+          "fillLocation": "Fill Document Location",
+          "addSign": "Add e-Sign",
+          "save": "Save Document"
+        },
+        "title": "e-Sign",
+        "closeSidebar": "Close E-Sign",
+        "infoBanner": "Ensure the sign does not cover key information. It will be permanently applied.",
+        "locationLabel": "Location",
+        "locationPlaceholder": "Select location",
+        "reasonLabel": "Reason for Signature",
+        "description": "Sign the PDF document electronically to affix the stamp.",
+        "addSignature": "eSign",
+        "placeSignature": "Place Signature",
+        "placeInstruction": "Click \"Place Signature\", then place and adjust it in the desired position.",
+        "creditRemaining": "Credit Remaining:",
+        "creditUsed": "Credit Used:",
+        "buyCredits": "Buy Credits",
+        "documentDetails": "Document details",
+        "applyButton": "Apply & Save Documents",
+        "requestOtpButton": "Request OTP",
+        "resumeOtpButton": "Resume OTP entry",
+        "resumeBanner": "This document is in the middle of a signing flow. Continue by requesting the OTP again.",
+        "cancelButton": "Cancel",
+        "success": "Document signed successfully",
+        "otp": {
+          "title": "Add e-Signature",
+          "headingDefault": "Please check your email",
+          "headingError": "Please verify your email",
+          "bulletOtpSent": "OTP has been sent to your registered email",
+          "bulletValidity": "The OTP will be valid for 24 hours",
+          "inputLabel": "6-digit OTP",
+          "invalid": "OTP is incorrect, please enter correct one",
+          "resendPrompt": "Didn't receive any code?",
+          "resend": "Resend code",
+          "submit": "Sign document",
+          "submitting": "Verifying...",
+          "cancel": "Back"
+        },
+        "error": {
+          "generic": "Failed to submit signature",
+          "signingFailed": "Failed to sign document",
+          "otpResendFailed": "Failed to resend OTP",
+          "otpRequestFailed": "Failed to request OTP. You can retry from the signing drawer.",
+          "insufficientQuota": "Insufficient e-signature quota",
+          "ekycRequired": "KYC verification is required before you can sign this document electronically.",
+          "ekycRequiredLink": "Click here to complete your KYC.",
+          "ekycRequiredStamp": "KYC verification is required before you can stamp this document electronically.",
+          "ekycRequiredStampLink": "Click here to complete your KYC."
+        },
+        "validation": {
+          "noPositions": "Please place at least one signature on the document",
+          "locationRequired": "Location is required"
+        },
+        "otpRemovalBanner": {
+          "title": "Entering OTP for every signature?",
+          "description": "Request OTP removal to make signing faster and easier.",
+          "button": "Request OTP Removal"
+        },
+        "otpRemovalDialog": {
+          "title": "Request OTP removal",
+          "description": "Your signing OTP has been verified. To sign future documents without repeated OTP verification, review your details and submit a removal request for approval.",
+          "noRequest": "No request",
+          "later": "Later",
+          "request": "Review & request OTP removal",
+          "close": "Close"
+        },
+        "otpRemovalStatus": {
+          "title": "OTP removal request status",
+          "requestedTag": "Under review",
+          "rejectedTag": "Rejected",
+          "approvedTag": "Approved",
+          "requestedDescription": "Your OTP removal request is under review. Continue using OTP until it’s approved.",
+          "rejectedReasonLabel": "Reason for rejection:",
+          "rejectedReasonFallback": "No reason provided.",
+          "rejectedButton": "Review & Update Data",
+          "approvedDescription": "Your request has been approved. You can now sign documents without repeated OTP verification for 1 year.",
+          "approvedDismiss": "Close"
+        }
+      },
+      "estamp": {
+        "title": "e-Meterai",
+        "closeSidebar": "Close E-Materai",
+        "addTitle": "Add e-Meterai",
+        "documentsToStamp": "Documents to stamp",
+        "documentsCount_one": "{{count}} document",
+        "documentsCount_other": "{{count}} documents",
+        "documentIncomplete": "Incomplete",
+        "documentDetailsTitle": "Document Details",
+        "changeDocument": "Change",
+        "uploadTitle": "Upload your document here to do e-Materai",
+        "addMoreDocument": "Add more document",
+        "removeDocument": "Remove {{name}}",
+        "previous": "Previous",
+        "continue": "Continue",
+        "steps": {
+          "fillDetails": "Fill Document Details",
+          "addStamp": "Add e-Meterai",
+          "addSign": "Add e-Sign (Optional)",
+          "save": "Save Document"
+        },
+        "instruction": "Drag e-Meterai to the PDF document to affix the stamp.",
+        "stampChip": "e-Meterai 10.000",
+        "placeStamp": "Place e-Meterai",
+        "creditRemainingLink": "{{credits}} Credit Remaining",
+        "noCredit": {
+          "title": "You don't have any credit",
+          "description": "Buy e-Meterai credit and start adding e-Meterai to your uploaded document.",
+          "topUp": "Top Up Credit"
+        },
+        "notes": {
+          "title": "Notes:",
+          "coverage": "Ensure the meterai does not cover important information on the document.",
+          "permanent": "e-Meterai will be permanently applied and can't be moved after stamping."
+        },
+        "setupNavigationError": "Unable to save your progress before opening settings. Please try again.",
+        "setupPendingError": "Please wait for the current operation to finish before opening settings.",
+        "billingStatusError": "Unable to check billing details. Please try again.",
+        "retryPayment": "Continue to payment",
+        "retryPaymentDescription": "Your order is ready. Continue to payment to use the existing order.",
+        "paymentWindowError": "Unable to open payment. Allow pop-up windows and try again.",
+        "purchaseError": "Unable to start payment. Please try again.",
+        "setupBilling": {
+          "title": "Setup Billing Information",
+          "description": "You need to set up billing information before proceeding to top up e-Meterai credit.",
+          "action": "Setup Now"
+        },
+        "addNpwp": {
+          "title": "Add your NPWP",
+          "description": "You have to add your NPWP to place your e-Meterai.",
+          "action": "Add NPWP"
+        },
+        "mock": {
+          "title": {
+            "estamp": "e-Meterai mock",
+            "esign": "e-Sign mock"
+          },
+          "simulating": "simulating",
+          "minimize": "Minimize mock switcher",
+          "expand": "Expand mock switcher",
+          "realCase": "Mock: current real case",
+          "zeroCredits": "Mock: e-Meterai credit is 0",
+          "billingMethod": "Mock: user has a billing method",
+          "npwp": "Mock: user has NPWP",
+          "kycUnverified": "Mock: KYC not finished",
+          "zeroEsignCredits": "Mock: e-Sign credit is 0"
+        },
+        "buyDialog": {
+          "title": "Activate Your e-Meterai",
+          "description": "OnlinePajak offers official and secure e-Meterai services. Each e-Meterai costs {{price}}.",
+          "quantity": "Numbers of e-Meterai",
+          "totalAmount": "Total Amount",
+          "paymentDetail": "Payment Detail",
+          "lineItem_one": "{{count}} e-Meterai × {{price}}",
+          "lineItem_other": "{{count}} e-Meterai × {{price}}",
+          "serviceFee": "Service fee",
+          "tax": "VAT",
+          "decline": "No, thank you",
+          "payNow": "Pay Now"
+        },
+        "documentDetails": "Document details",
+        "applyButton": "Apply & Save Documents",
+        "cancel": "Cancel",
+        "success": "e-Meterai applied successfully",
+        "error": "Failed to apply e-Meterai",
+        "pageOf": "Page {{current}} of {{total}}",
+        "form": {
+          "documentInfo": "Document Information",
+          "documentType": "Document Type",
+          "documentTypePlaceholder": "Select document type",
+          "documentNumber": "Document Number",
+          "documentNumberPlaceholder": "Enter document number",
+          "documentDate": "Document Date",
+          "documentName": "Document Name",
+          "documentNamePlaceholder": "Enter document name",
+          "collectorInfo": "Collector Information",
+          "identityType": "Identity Type",
+          "identityTypePlaceholder": "Select identity type",
+          "identityNumber": "Identity Number",
+          "identityNumberPlaceholder": "Enter identity number",
+          "identityName": "Identity Name",
+          "identityNamePlaceholder": "Enter identity name",
+          "location": "Location",
+          "locationPlaceholder": "Enter location"
+        },
+        "documentTypeInvoice": "Invoice",
+        "documentTypeSuratJalan": "Surat Jalan",
+        "documentTypeSuratKuasa": "Surat Kuasa",
+        "documentTypeKwitansi": "Kwitansi",
+        "documentTypeFaktur": "Faktur",
+        "documentTypeOther": "Other",
+        "debtorInfo": "Debtor Information",
+        "validation": {
+          "noStampPlaced": "Please place at least one e-Meterai on the document.",
+          "formIncomplete": "Please complete all required fields.",
+          "documentTypeRequired": "Document type is required",
+          "documentNameRequired": "Document name is required",
+          "documentNumberRequired": "Document number is required",
+          "documentDateRequired": "Document date is required",
+          "identityTypeRequired": "Identity type is required",
+          "identityNumberRequired": "Identity number is required",
+          "identityNameRequired": "Identity name is required",
+          "locationRequired": "Location is required",
+          "identityNumber": {
+            "nikLength": "NIK must be exactly 16 digits",
+            "nikStartsWithZero": "NIK must not start with zero",
+            "nikEndsWithZeroes": "NIK must not end with 0000",
+            "npwpLength": "NPWP must be exactly 15 digits"
+          }
+        },
+        "esign": {
+          "title": "Add e-Sign",
+          "creditUsedLink": "{{credits}} Credit Used",
+          "place": "Place e-Sign",
+          "kyc": {
+            "title": "You have to finish KYC for e-Sign",
+            "description": "KYC verification is required before you can sign this document electronically.",
+            "action": "Complete KYC"
+          },
+          "noCredit": {
+            "title": "You don't have any e-Sign credit",
+            "description": "Buy e-Sign credit and start adding e-Sign to your uploaded document.",
+            "topUp": "Top Up Credit"
+          },
+          "notes": {
+            "coverage": "Ensure the e-Sign (specimen) does not cover important information on the document.",
+            "permanent": "e-Sign will be permanently applied and can't be moved after being placed."
+          },
+          "stampStillProcessing": "e-Meterai is still being applied. Please try again in a moment.",
+          "offer": {
+            "title": "Document saved",
+            "description": "Your e-Meterai is applied and the document is saved. Add your e-Sign to it now, or do it later."
+          },
+          "addAction": "Add e-Sign",
+          "signAction": "Sign Document",
+          "skip": "Later"
+        },
+        "save": {
+          "title": "Save Document",
+          "destination": "Save Document to",
+          "action": "Save",
+          "success": "Document saved",
+          "error": "Failed to save document"
+        },
+        "applyAndSave": "Apply & Save"
+      },
+      "uploadSlot": {
+        "label": "Upload Document",
+        "selectFile": "Select file",
+        "hint": "PDF only.",
+        "previewPlaceholder": "Upload a document to preview",
+        "dropzoneTitle": "Try to upload your first document here",
+        "dropzoneActiveTitle": "Drop your PDF here",
+        "dropzoneHint": "Drag & drop a PDF here, or click to select a file",
+        "uploading": "Uploading…",
+        "removeFile": "Remove file",
+        "fileTypeRejected": "Only PDF files are supported.",
+        "uploadFailed": "File upload failed.",
+        "previewFailed": "Could not load document preview. Please try uploading again."
+      },
+      "status": {
+        "notSigned": "Not signed",
+        "notStamped": "Not stamped",
+        "stamped": "e-Meterai",
+        "stampingInProgress": "e-Meterai in Progress",
+        "stampingFailed": "e-Meterai Failed",
+        "signed": "Signed",
+        "signedCount": "Signed ({{count}})",
+        "signedProgress": "{{completed}}/{{total}} signed",
+        "stampedProgress": "{{completed}}/{{total}} stamped",
+        "signingInProgress": "e-Sign in Progress",
+        "signingStillInProgress": "e-Sign is still in progress",
+        "stampingStillInProgress": "e-Meterai is still in progress",
+        "signingFailed": "e-Sign Failed",
+        "signedBy": "Signed by"
+      }
+    },
+    "preview": {
+      "moveDocument": {
+        "continue": "Continue to next step",
+        "title": "Move Document",
+        "description": "Your document is already saved in “My Documents”, do you want to move the document?"
+      },
+      "close": "Close preview",
+      "page": "Page {{current}} / {{total}}",
+      "pageLabel": "Page",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "resetZoom": "Reset zoom",
+      "download": "Download",
+      "print": "Print",
+      "editDocument": "Edit document",
+      "edit": "Edit",
+      "generateNewDocument": "Generate new document",
+      "loading": "Loading document...",
+      "errorLoading": "Failed to load document preview",
+      "noPreviewAvailable": "Preview is not available for this file type",
+      "documentUnavailable": "This document is unavailable. Try again or choose another document.",
+      "downloadToView": "Download to view",
+      "downloadInstead": "Download the document instead",
+      "panel": {
+        "back": "Back",
+        "close": "Close",
+        "tools": "Tools",
+        "hideTools": "Hide tools",
+        "addTitle": "Add",
+        "closeModule": "Close {{name}}",
+        "disabled": {
+          "esign": "Only PDF files that aren't being signed or stamped can be e-signed.",
+          "estamp": "Only PDF files that aren't being stamped can get an e-Meterai.",
+          "guided": "e-Sign is a step of the e-Meterai flow."
+        }
+      }
+    },
+    "loading": "Loading documents...",
+    "table": {
+      "actions": {
+        "download": "Download"
+      }
+    }
+  },
+  "common": {
+    "loading": {
+      "signingDocument": "Processing your signature...",
+      "stampingDocument": "Applying e-meterai..."
+    }
+  }
+}

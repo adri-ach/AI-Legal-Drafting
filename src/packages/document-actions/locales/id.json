@@ -1,0 +1,371 @@
+{
+  "documentRepository": {
+    "uploadDialog": {
+      "title": "Unggah Dokumen Baru",
+      "dropzoneText": "Seret dan lepas file di sini, atau klik untuk menelusuri",
+      "dropzoneActive": "Lepas file di sini",
+      "dropzoneLead": "Seret dan lepas file Anda di sini,",
+      "dropzoneLink": "atau klik untuk memilih",
+      "supportedFormats": "Semua jenis dan ukuran file didukung",
+      "upload": "Unggah",
+      "uploadCount": "Unggah ({{count}})",
+      "done": "Selesai",
+      "cancel": "Batal",
+      "statusUploading": "Mengunggah…",
+      "statusUploaded": "Berhasil diunggah",
+      "removeFile": "Hapus file",
+      "toastSuccess": "{{count}} file berhasil diunggah",
+      "toastPartial": "{{success}} berhasil, {{failed}} gagal",
+      "toastError": "Gagal mengunggah file",
+      "invalidFileType": "Tipe file tidak didukung"
+    },
+    "legacy": {
+      "esign": {
+        "buyDialog": {
+          "title": "Buat e-Signature Baru",
+          "description": "Aktifkan e-Signature resmi untuk faktur dan dokumen Anda. Biaya ini hanya dikenakan satu kali untuk proses aktivasi.",
+          "quantity": "Jumlah e-Signature",
+          "addKyc": "Saya ingin membuat e-Signature baru",
+          "totalAmount": "Total harga",
+          "paygNote": "untuk 1x aktivasi",
+          "paymentDetail": "Rincian pembayaran",
+          "setup": "1x aktivasi e-Signature",
+          "usage": "{{count}}x kuota penggunaan e-Signature",
+          "tax": "PPN",
+          "existingSignature": "e-Signature Anda saat ini akan diganti jika Anda membuat yang baru.",
+          "decline": "Tidak, terima kasih",
+          "payNow": "Bayar sekarang",
+          "loading": "Memuat informasi e-Signature…",
+          "loadError": "Informasi e-Signature tidak dapat dimuat.",
+          "retry": "Coba lagi"
+        },
+        "documentLocation": "Lokasi Dokumen",
+        "steps": {
+          "fillLocation": "Isi Lokasi Dokumen",
+          "addSign": "Tambah e-Sign",
+          "save": "Simpan Dokumen"
+        },
+        "title": "e-Sign",
+        "closeSidebar": "Tutup E-Sign",
+        "infoBanner": "Pastikan tanda tangan tidak menutupi informasi penting. Tanda tangan akan diterapkan secara permanen.",
+        "locationLabel": "Lokasi",
+        "locationPlaceholder": "Pilih lokasi",
+        "reasonLabel": "Alasan Penandatanganan",
+        "description": "Tanda tangani dokumen PDF secara elektronik untuk membubuhkan stempel.",
+        "addSignature": "eSign",
+        "placeSignature": "Tempatkan Tanda Tangan",
+        "placeInstruction": "Klik \"Tempatkan Tanda Tangan\", lalu tempatkan dan sesuaikan posisinya.",
+        "creditRemaining": "Sisa Kredit:",
+        "creditUsed": "Kredit Terpakai:",
+        "buyCredits": "Beli Kredit",
+        "documentDetails": "Detail Dokumen",
+        "applyButton": "Terapkan & Simpan Dokumen",
+        "requestOtpButton": "Minta OTP",
+        "resumeOtpButton": "Lanjutkan Input OTP",
+        "resumeBanner": "Dokumen ini sedang dalam proses penandatanganan. Lanjutkan dengan meminta OTP kembali.",
+        "cancelButton": "Batal",
+        "success": "Dokumen berhasil ditandatangani",
+        "otp": {
+          "title": "Tambah Tanda Tangan",
+          "headingDefault": "Silakan periksa email Anda",
+          "headingError": "Silakan verifikasi email Anda",
+          "bulletOtpSent": "OTP telah dikirim ke email terdaftar Anda",
+          "bulletValidity": "OTP berlaku selama 24 jam",
+          "inputLabel": "OTP 6-digit",
+          "invalid": "OTP salah, mohon masukkan yang benar",
+          "resendPrompt": "Tidak menerima kode?",
+          "resend": "Kirim ulang kode",
+          "submit": "Tandatangani dokumen",
+          "submitting": "Memverifikasi...",
+          "cancel": "Kembali"
+        },
+        "error": {
+          "generic": "Gagal mengirim tanda tangan",
+          "signingFailed": "Gagal menandatangani dokumen",
+          "otpResendFailed": "Gagal mengirim ulang OTP",
+          "otpRequestFailed": "Gagal meminta OTP. Anda dapat mencoba lagi dari panel penandatanganan.",
+          "insufficientQuota": "Kuota tanda tangan elektronik tidak mencukupi",
+          "ekycRequired": "Verifikasi KYC diperlukan sebelum Anda dapat menandatangani dokumen ini secara elektronik.",
+          "ekycRequiredLink": "Klik di sini untuk menyelesaikan KYC Anda.",
+          "ekycRequiredStamp": "Verifikasi KYC diperlukan sebelum Anda dapat menstempel dokumen ini secara elektronik.",
+          "ekycRequiredStampLink": "Klik di sini untuk menyelesaikan KYC Anda."
+        },
+        "validation": {
+          "noPositions": "Silakan tempatkan setidaknya satu tanda tangan pada dokumen",
+          "locationRequired": "Lokasi wajib diisi"
+        },
+        "otpRemovalBanner": {
+          "title": "Memasukkan OTP untuk setiap tanda tangan?",
+          "description": "Ajukan penghapusan OTP agar proses tanda tangan lebih cepat dan mudah.",
+          "button": "Ajukan Penghapusan OTP"
+        },
+        "otpRemovalDialog": {
+          "title": "Ajukan penghapusan OTP",
+          "description": "OTP tanda tangan Anda telah diverifikasi. Untuk menandatangani dokumen berikutnya tanpa verifikasi OTP berulang, tinjau data Anda dan ajukan permintaan penghapusan OTP untuk disetujui.",
+          "noRequest": "Belum diajukan",
+          "later": "Nanti",
+          "request": "Tinjau & ajukan penghapusan OTP",
+          "close": "Tutup"
+        },
+        "otpRemovalStatus": {
+          "title": "Status permintaan penghapusan OTP",
+          "requestedTag": "Sedang ditinjau",
+          "rejectedTag": "Ditolak",
+          "approvedTag": "Disetujui",
+          "requestedDescription": "Permintaan penghapusan OTP Anda sedang ditinjau. Tetap gunakan OTP hingga permintaan disetujui.",
+          "rejectedReasonLabel": "Alasan penolakan:",
+          "rejectedReasonFallback": "Tidak ada alasan yang diberikan.",
+          "rejectedButton": "Tinjau & Perbarui Data",
+          "approvedDescription": "Permintaan Anda telah disetujui. Anda kini dapat menandatangani dokumen tanpa verifikasi OTP berulang selama 1 tahun.",
+          "approvedDismiss": "Tutup"
+        }
+      },
+      "estamp": {
+        "title": "e-Meterai",
+        "closeSidebar": "Tutup E-Materai",
+        "addTitle": "Tambah e-Meterai",
+        "documentsToStamp": "Dokumen yang akan dibubuhi meterai",
+        "documentsCount_other": "{{count}} dokumen",
+        "documentIncomplete": "Belum lengkap",
+        "documentDetailsTitle": "Detail Dokumen",
+        "changeDocument": "Ganti",
+        "uploadTitle": "Unggah dokumen Anda di sini untuk membubuhkan e-Meterai",
+        "addMoreDocument": "Tambah dokumen lain",
+        "removeDocument": "Hapus {{name}}",
+        "previous": "Sebelumnya",
+        "continue": "Lanjutkan",
+        "steps": {
+          "fillDetails": "Isi Detail Dokumen",
+          "addStamp": "Tambah e-Meterai",
+          "addSign": "Tambah e-Sign (Opsional)",
+          "save": "Simpan Dokumen"
+        },
+        "instruction": "Tarik e-Meterai ke dokumen PDF untuk membubuhkan meterai.",
+        "stampChip": "e-Meterai 10.000",
+        "placeStamp": "Tempatkan e-Meterai",
+        "creditRemainingLink": "Sisa {{credits}} Kredit",
+        "noCredit": {
+          "title": "Anda belum memiliki kredit",
+          "description": "Beli kredit e-Meterai dan mulai bubuhkan e-Meterai pada dokumen yang Anda unggah.",
+          "topUp": "Isi Ulang Kredit"
+        },
+        "notes": {
+          "title": "Catatan:",
+          "coverage": "Pastikan meterai tidak menutupi informasi penting pada dokumen.",
+          "permanent": "e-Meterai akan diterapkan secara permanen dan tidak dapat dipindahkan setelah dibubuhkan."
+        },
+        "setupNavigationError": "Progres Anda tidak dapat disimpan sebelum membuka pengaturan. Silakan coba lagi.",
+        "setupPendingError": "Tunggu hingga proses saat ini selesai sebelum membuka pengaturan.",
+        "billingStatusError": "Data penagihan tidak dapat diperiksa. Silakan coba lagi.",
+        "retryPayment": "Lanjutkan ke pembayaran",
+        "retryPaymentDescription": "Pesanan Anda siap. Lanjutkan ke pembayaran untuk menggunakan pesanan yang sudah dibuat.",
+        "paymentWindowError": "Pembayaran tidak dapat dibuka. Izinkan pop-up dan coba lagi.",
+        "purchaseError": "Pembayaran tidak dapat dimulai. Silakan coba lagi.",
+        "setupBilling": {
+          "title": "Atur Informasi Tagihan",
+          "description": "Anda perlu mengatur informasi tagihan sebelum mengisi ulang kredit e-Meterai.",
+          "action": "Atur Sekarang"
+        },
+        "addNpwp": {
+          "title": "Tambahkan NPWP Anda",
+          "description": "Anda harus menambahkan NPWP untuk menempatkan e-Meterai.",
+          "action": "Tambah NPWP"
+        },
+        "mock": {
+          "title": {
+            "estamp": "Mock e-Meterai",
+            "esign": "Mock e-Sign"
+          },
+          "simulating": "simulasi",
+          "minimize": "Kecilkan pengalih mock",
+          "expand": "Perbesar pengalih mock",
+          "realCase": "Mock: kondisi asli saat ini",
+          "zeroCredits": "Mock: kredit e-Meterai 0",
+          "billingMethod": "Mock: pengguna sudah punya metode tagihan",
+          "npwp": "Mock: pengguna sudah punya NPWP",
+          "kycUnverified": "Mock: KYC belum selesai",
+          "zeroEsignCredits": "Mock: kredit e-Sign 0"
+        },
+        "buyDialog": {
+          "title": "Aktifkan e-Meterai Anda",
+          "description": "OnlinePajak menyediakan layanan e-Meterai resmi dan aman. Setiap e-Meterai seharga {{price}}.",
+          "quantity": "Jumlah e-Meterai",
+          "totalAmount": "Total Pembayaran",
+          "paymentDetail": "Detail Pembayaran",
+          "lineItem_one": "{{count}} e-Meterai × {{price}}",
+          "lineItem_other": "{{count}} e-Meterai × {{price}}",
+          "serviceFee": "Biaya layanan",
+          "tax": "PPN",
+          "decline": "Tidak, terima kasih",
+          "payNow": "Bayar Sekarang"
+        },
+        "documentDetails": "Detail Dokumen",
+        "applyButton": "Terapkan & Simpan Dokumen",
+        "cancel": "Batal",
+        "success": "e-Meterai berhasil diterapkan",
+        "error": "Gagal menerapkan e-Meterai",
+        "pageOf": "Halaman {{current}} dari {{total}}",
+        "form": {
+          "documentInfo": "Informasi Dokumen",
+          "documentType": "Jenis Dokumen",
+          "documentTypePlaceholder": "Pilih jenis dokumen",
+          "documentNumber": "Nomor Dokumen",
+          "documentNumberPlaceholder": "Masukkan nomor dokumen",
+          "documentDate": "Tanggal Dokumen",
+          "documentName": "Nama Dokumen",
+          "documentNamePlaceholder": "Masukkan nama dokumen",
+          "collectorInfo": "Informasi Pemungut",
+          "identityType": "Jenis Identitas",
+          "identityTypePlaceholder": "Pilih jenis identitas",
+          "identityNumber": "Nomor Identitas",
+          "identityNumberPlaceholder": "Masukkan nomor identitas",
+          "identityName": "Nama Identitas",
+          "identityNamePlaceholder": "Masukkan nama identitas",
+          "location": "Lokasi",
+          "locationPlaceholder": "Masukkan lokasi"
+        },
+        "documentTypeInvoice": "Invoice",
+        "documentTypeSuratJalan": "Surat Jalan",
+        "documentTypeSuratKuasa": "Surat Kuasa",
+        "documentTypeKwitansi": "Kwitansi",
+        "documentTypeFaktur": "Faktur",
+        "documentTypeOther": "Lainnya",
+        "debtorInfo": "Informasi Pemungut",
+        "validation": {
+          "noStampPlaced": "Silakan tempatkan setidaknya satu e-Meterai pada dokumen.",
+          "formIncomplete": "Silakan lengkapi semua kolom yang wajib diisi.",
+          "documentTypeRequired": "Jenis dokumen wajib diisi",
+          "documentNameRequired": "Nama dokumen wajib diisi",
+          "documentNumberRequired": "Nomor dokumen wajib diisi",
+          "documentDateRequired": "Tanggal dokumen wajib diisi",
+          "identityTypeRequired": "Jenis identitas wajib diisi",
+          "identityNumberRequired": "Nomor identitas wajib diisi",
+          "identityNameRequired": "Nama identitas wajib diisi",
+          "locationRequired": "Lokasi wajib diisi",
+          "identityNumber": {
+            "nikLength": "NIK harus tepat 16 digit",
+            "nikStartsWithZero": "NIK tidak boleh diawali dengan nol",
+            "nikEndsWithZeroes": "NIK tidak boleh diakhiri dengan 0000",
+            "npwpLength": "NPWP harus tepat 15 digit"
+          }
+        },
+        "esign": {
+          "title": "Tambah e-Sign",
+          "creditUsedLink": "{{credits}} Kredit Terpakai",
+          "place": "Tempatkan e-Sign",
+          "kyc": {
+            "title": "Selesaikan KYC untuk e-Sign",
+            "description": "Verifikasi KYC diperlukan sebelum Anda dapat menandatangani dokumen ini secara elektronik.",
+            "action": "Selesaikan KYC"
+          },
+          "noCredit": {
+            "title": "Anda tidak memiliki kredit e-Sign",
+            "description": "Beli kredit e-Sign dan mulai tambahkan e-Sign ke dokumen yang Anda unggah.",
+            "topUp": "Isi Ulang Kredit"
+          },
+          "notes": {
+            "coverage": "Pastikan e-Sign (spesimen) tidak menutupi informasi penting pada dokumen.",
+            "permanent": "e-Sign akan diterapkan secara permanen dan tidak dapat dipindahkan setelah ditempatkan."
+          },
+          "stampStillProcessing": "e-Meterai masih diproses. Silakan coba lagi sebentar lagi.",
+          "offer": {
+            "title": "Dokumen tersimpan",
+            "description": "e-Meterai sudah diterapkan dan dokumen tersimpan. Tambahkan e-Sign Anda sekarang, atau nanti saja."
+          },
+          "addAction": "Tambah e-Sign",
+          "signAction": "Tanda Tangani Dokumen",
+          "skip": "Nanti"
+        },
+        "save": {
+          "title": "Simpan Dokumen",
+          "destination": "Simpan Dokumen ke",
+          "action": "Simpan",
+          "success": "Dokumen tersimpan",
+          "error": "Gagal menyimpan dokumen"
+        },
+        "applyAndSave": "Terapkan & Simpan"
+      },
+      "uploadSlot": {
+        "label": "Unggah Dokumen",
+        "selectFile": "Pilih file",
+        "hint": "Hanya PDF.",
+        "previewPlaceholder": "Unggah dokumen untuk pratinjau",
+        "dropzoneTitle": "Coba unggah dokumen pertama Anda di sini",
+        "dropzoneActiveTitle": "Lepaskan PDF Anda di sini",
+        "dropzoneHint": "Seret & lepas PDF di sini, atau klik untuk memilih file",
+        "uploading": "Mengunggah…",
+        "removeFile": "Hapus file",
+        "fileTypeRejected": "Hanya file PDF yang didukung.",
+        "uploadFailed": "Gagal mengunggah file.",
+        "previewFailed": "Gagal memuat pratinjau dokumen. Silakan coba unggah ulang."
+      },
+      "status": {
+        "notSigned": "Belum ditandatangani",
+        "notStamped": "Belum diberi e-Meterai",
+        "stamped": "e-Meterai",
+        "stampingInProgress": "Proses e-Meterai",
+        "stampingFailed": "e-Meterai Gagal",
+        "signed": "Ditandatangani",
+        "signedCount": "Ditandatangani ({{count}})",
+        "signedProgress": "{{completed}}/{{total}} ditandatangani",
+        "stampedProgress": "{{completed}}/{{total}} diberi e-Meterai",
+        "signingInProgress": "Proses e-Sign",
+        "signingStillInProgress": "e-Sign masih dalam proses",
+        "stampingStillInProgress": "e-Meterai masih dalam proses",
+        "signingFailed": "e-Sign Gagal",
+        "signedBy": "Ditandatangani oleh"
+      }
+    },
+    "preview": {
+      "moveDocument": {
+        "continue": "Lanjut ke langkah berikutnya",
+        "title": "Pindahkan Dokumen",
+        "description": "Dokumen Anda sudah tersimpan di “Dokumen Saya”, apakah Anda ingin memindahkan dokumen?"
+      },
+      "close": "Tutup pratinjau",
+      "page": "Halaman {{current}} / {{total}}",
+      "pageLabel": "Halaman",
+      "zoomIn": "Perbesar",
+      "zoomOut": "Perkecil",
+      "previousPage": "Halaman sebelumnya",
+      "nextPage": "Halaman berikutnya",
+      "resetZoom": "Atur ulang zoom",
+      "download": "Unduh",
+      "print": "Cetak",
+      "editDocument": "Edit dokumen",
+      "edit": "Ubah",
+      "generateNewDocument": "Buat dokumen baru",
+      "loading": "Memuat dokumen...",
+      "errorLoading": "Gagal memuat pratinjau dokumen",
+      "noPreviewAvailable": "Pratinjau tidak tersedia untuk jenis file ini",
+      "documentUnavailable": "Dokumen ini tidak tersedia. Coba lagi atau pilih dokumen lain.",
+      "downloadToView": "Unduh untuk melihat",
+      "downloadInstead": "Unduh dokumen sebagai gantinya",
+      "panel": {
+        "back": "Kembali",
+        "close": "Tutup",
+        "tools": "Alat",
+        "hideTools": "Sembunyikan alat",
+        "addTitle": "Tambah",
+        "closeModule": "Tutup {{name}}",
+        "disabled": {
+          "esign": "Hanya file PDF yang tidak sedang ditandatangani atau dimeterai yang bisa di-e-Sign.",
+          "estamp": "Hanya file PDF yang tidak sedang dimeterai yang bisa diberi e-Meterai.",
+          "guided": "e-Sign adalah salah satu langkah alur e-Meterai."
+        }
+      }
+    },
+    "loading": "Memuat dokumen...",
+    "table": {
+      "actions": {
+        "download": "Unduh"
+      }
+    }
+  },
+  "common": {
+    "loading": {
+      "signingDocument": "Memproses tanda tangan Anda...",
+      "stampingDocument": "Membubuhkan e-meterai..."
+    }
+  }
+}

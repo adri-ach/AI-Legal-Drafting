@@ -1,0 +1,35 @@
+@import 'superdoc/style.css';
+
+.superdoc .superdoc__compact-comment-popover,
+.superdoc [data-id='is-tool'] {
+  display: none !important;
+}
+
+.word-preview-toolbar {
+  min-height: 42px;
+  min-width: 0;
+  width: auto;
+  flex: 1 1 0%;
+  border-radius: 12px;
+  background: #f1f5fa;
+  padding: 2px 12px;
+}
+
+.word-preview-toolbar .superdoc-toolbar {
+  border: 0;
+  background: transparent;
+}
+
+.word-preview-canvas {
+  min-height: 700px;
+  padding: 36px 16px 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The placeholder of the field open in the template's side panel. */
+::highlight(template-active-placeholder) {
+  background-color: #fde68a;
+  color: #111827;
+}

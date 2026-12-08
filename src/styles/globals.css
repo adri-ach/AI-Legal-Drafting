@@ -1,0 +1,353 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* Scan the UI package so Tailwind emits classes used by shared components (Button, Dialog…) */
+@source "../packages/ui";
+
+/* Design tokens — SOURCE OF TRUTH: apps/bu7design-v2/src/styles/globals.css.
+   The @theme blocks, body rule and animation utilities below are identical in every app's
+   globals.css. Change them here first, then copy to the other apps. Components use these
+   semantic names, never raw hex values. */
+@theme {
+  --font-sans: 'Lexend', Arial, Helvetica, sans-serif;
+  --font-serif: 'Times New Roman', Times, serif;
+
+  /* Values follow the Figma token export (`Design Tokens/primitives.tokens.json`,
+     `semantic.tokens.json`). Comments name the source token. */
+
+  /* Brand — monochrome (primary action = Figma #262626), drawn from the neutral scale */
+  --color-brand-50: #f5f5f5; /* colors/neutral/100 — selected/hover surface, icon bg, gradients */
+  --color-brand-100: #e5e5e5; /* colors/neutral/200 — progress-ring track */
+  --color-brand-500: #525252; /* colors/neutral/600 */
+  --color-brand-600: #262626; /* colors/neutral/800 — buttons, ring fill, accents, selected fg */
+  --color-brand-700: #171717; /* colors/neutral/900 — hover/active/links */
+  --color-brand-800: #0a0a0a; /* colors/neutral/950 — pressed */
+
+  /* Accent — `brand/ach-color-brand-default` (onboarding hero check icons) */
+  --color-brand-accent: #005cff;
+  /* `brand/ach-color-brand-secondary` (category empty-state gradient) */
+  --color-brand-secondary: #6d99ff;
+
+  /* Hyperlink — `text/ach-color-text-link` / `text/ach-color-text-hover` */
+  --color-link: #003eb8;
+  --color-link-hover: #002d85;
+
+  /* Neutral — colors/neutral/* */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #fafafa;
+  --color-neutral-75: #f8f8f8;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-150: #eeeeee;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-250: #dcdcdc;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-350: #bdbdbd;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-450: #8a8a8a;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-650: #484848;
+  --color-neutral-700: #404040;
+  --color-neutral-750: #333333;
+  --color-neutral-800: #262626; /* default text */
+  --color-neutral-850: #1f1f1f;
+  --color-neutral-900: #171717;
+  --color-neutral-950: #0a0a0a;
+  --color-neutral-1000: #000000;
+
+  /* Border — border/ach-color-border-* */
+  --color-border-default: #dcdcdc;
+  --color-border-subtle: #eeeeee;
+  --color-border-strong: #bdbdbd;
+
+  /* Semantic — success, colors/green/* */
+  --color-success-50: #f0fdf4; /* bg-success-surface-light */
+  --color-success-100: #dcfce7; /* bg-success-surface */
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a; /* fg-success */
+  --color-success-700: #15803d; /* text-success */
+
+  /* Semantic — warning, colors/orange/* */
+  --color-warning-50: #fffbeb; /* bg-warning-surface-light */
+  --color-warning-100: #fef3c7; /* bg-warning-surface */
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309; /* text-warning */
+
+  /* Semantic — error / danger, colors/red/* */
+  --color-error-50: #fff5f5; /* bg-error-surface-light */
+  --color-error-100: #ffe0e0; /* bg-error-surface */
+  --color-error-500: #e00000;
+  --color-error-600: #c00000; /* fg-error */
+  --color-error-700: #a00000; /* text-error */
+
+  /* Semantic — info (neutralized for monochrome; no blue), colors/neutral/* */
+  --color-info-50: #f5f5f5;
+  --color-info-600: #262626;
+  --color-info-700: #404040;
+
+  /* Semantic — in-progress (blue), the token set's info colors. The only sanctioned
+     blue: `info` above is neutralized, which makes it indistinguishable from
+     `neutral` on a status pill. */
+  --color-progress-50: #f2f7ff; /* bg-info-surface-light */
+  --color-progress-250: #88acff; /* colors/blue/250 — goal-bar fill */
+  --color-progress-500: #005cff; /* colors/blue/500 — goal-bar fill */
+  --color-progress-600: #004fe8; /* fg-info */
+
+  /* Semantic — info alert (Figma 01 Alert / info) */
+  --color-alert-info-bg: #d9e7ff;
+  --color-alert-info-border: #6d99ff;
+  --color-alert-info-text: #003eb8;
+
+  /* Corner radius — primitives `borderRadius` */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-infinite: 9999px;
+
+  /* Font sizes — primitives `fontSizes` / `lineHeights` (only the values that differ from Tailwind defaults) */
+  --text-2xs: 10px;
+  --text-2xs--line-height: 16px;
+  --text-md: 16px;
+  --text-md--line-height: 22px;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 40px;
+
+  /* Shadow scale — primitives `shadows` */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  --shadow-elevation-1: 0px 1px 4px 0px rgba(0, 0, 0, 0.1);
+  --shadow-elevation-2: 0px 0px 24px 0px rgba(0, 0, 0, 0.2);
+  --shadow-preview: 0px 8px 24px 0px rgba(0, 0, 0, 0.25);
+  --z-toast: 9999;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-neutral-800);
+}
+
+/* The aui-layout shell occupies the top of the viewport (its own header), and the slot it
+   hands pages is calc(100vh - 110px). Feature stylesheets that size themselves against
+   100vh must subtract this offset or they overflow the shell. Scoped to when the shell is
+   actually in the DOM so the value stays out of the way otherwise. */
+body:has(aui-layout) {
+  --shell-top-offset: 110px;
+
+  /* Pages under the shell are reused from document-repository, which is designed against a
+     monochrome brand (its globals.css). Restore it here so My Documents keeps neutral icons and
+     active states; the full-screen drafting pages keep the blue brand above. Set on body so
+     Radix portals inherit it too. */
+  --color-brand-50: #f5f5f5;
+  --color-brand-100: #e5e5e5;
+  --color-brand-500: #525252;
+  --color-brand-600: #262626;
+  --color-brand-700: #171717;
+  --color-brand-800: #0a0a0a;
+}
+
+/* Reused document-repository code styles itself with these; keep in step with its globals.css. */
+
+@source "../packages/document-actions";
+@source "../packages/word-editor";
+
+@theme {
+  --font-lexend: 'Lexend', sans-serif;
+
+  @keyframes slide-in-from-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-out-to-right {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-in-from-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-out-to-left {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  --animate-slide-in-from-right: slide-in-from-right 0.3s ease-out both;
+  --animate-slide-out-to-right: slide-out-to-right 0.25s ease-in both;
+  --animate-slide-in-from-left: slide-in-from-left 0.3s ease-out both;
+  --animate-slide-out-to-left: slide-out-to-left 0.25s ease-in both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-fade-out: fade-out 0.15s ease-in both;
+
+  /* Upload dropzone + progress card micro-interactions */
+  @keyframes upload-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes upload-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes upload-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes upload-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  --animate-upload-rise: upload-rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-upload-bob: upload-bob 0.9s ease-in-out infinite;
+  --animate-upload-shimmer: upload-shimmer 1.2s ease-in-out infinite;
+  --animate-upload-pop: upload-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility slide-in-from-right {
+  animation: var(--animate-slide-in-from-right);
+}
+@utility slide-out-to-right {
+  animation: var(--animate-slide-out-to-right);
+}
+@utility slide-in-from-left {
+  animation: var(--animate-slide-in-from-left);
+}
+@utility slide-out-to-left {
+  animation: var(--animate-slide-out-to-left);
+}
+@utility fade-in {
+  animation: var(--animate-fade-in);
+}
+@utility fade-out {
+  animation: var(--animate-fade-out);
+}
+
+/* Template creation editor (SuperDoc). Mirrors document-automation's .word-toolbar/.word-editor;
+   the SuperDoc toolbar draws its own chrome, so its frame is cleared to sit in our toolbar row. */
+.word-toolbar .superdoc-toolbar {
+  border: 0;
+  background: transparent;
+}
+.word-editor {
+  min-height: 700px;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Home prompt box (AiDraftPanel): a comet of brand light travels round the border. At rest it is
+   a short arc; while the box has focus the arc grows to the whole edge, so the box reads as lit
+   while you type. Reduced motion keeps the lit edge without the orbit. */
+@property --prompt-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --prompt-arc {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 24%;
+}
+@keyframes prompt-orbit {
+  to {
+    --prompt-angle: 360deg;
+  }
+}
+.prompt-light-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--prompt-angle),
+    transparent 0%,
+    var(--color-brand-secondary) calc(var(--prompt-arc) * 0.6),
+    var(--color-brand-accent) var(--prompt-arc),
+    transparent calc(var(--prompt-arc) + 0.5%)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: prompt-orbit 5s linear infinite;
+  transition: --prompt-arc 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.prompt-light-border:focus-within::before {
+  --prompt-arc: 99.5%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-light-border::before {
+    --prompt-arc: 99.5%;
+    animation: none;
+    transition: none;
+  }
+}

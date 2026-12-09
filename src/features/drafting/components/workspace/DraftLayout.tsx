@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MessageSquare, X } from 'lucide-react';
-import { cn, useSidebarResize } from '@business-control-ui/ui';
-import { useEditorCopy } from '../../editor-i18n';
-import { FormattingToolbar } from '../editor/FormattingToolbar';
-import { ModuleRail, type EditorModule } from '../editor/ModuleRail';
-import type { ActiveClause } from '../preview/EditableDocument';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MessageSquare, X } from "lucide-react";
+import { cn, useSidebarResize } from "@business-control-ui/ui";
+import { useEditorCopy } from "../../editor-i18n";
+import { FormattingToolbar } from "../editor/FormattingToolbar";
+import { ModuleRail, type EditorModule } from "../editor/ModuleRail";
+import type { ActiveClause } from "../preview/EditableDocument";
 
 /** Below this width the side panels keep their default size instead of being draggable. */
 const DOCK_MIN_WIDTH = 1100;
@@ -15,6 +15,7 @@ interface DraftLayoutProps {
     onChange: (module: EditorModule) => void;
     badges?: Partial<Record<EditorModule, number>>;
     disabled?: EditorModule[];
+    hidden?: EditorModule[];
   };
   /** The module card (editor) or the questionnaire's accordion column. */
   leftCard: ReactNode;
@@ -73,7 +74,9 @@ export function DraftLayout({
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setContainerWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(([entry]) =>
+      setContainerWidth(entry.contentRect.width),
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -81,19 +84,19 @@ export function DraftLayout({
   const toolbarDisabled = toolbarDisabledProp || Boolean(override);
   const docked = containerWidth >= DOCK_MIN_WIDTH;
   const tools = useSidebarResize({
-    storageKey: 'bu7design-v2-modules-width-v2',
+    storageKey: "bu7design-v2-modules-width-v2",
     defaultWidth: 472,
     containerWidth,
     otherWidth: 340,
-    edge: 'left',
+    edge: "left",
     enabled: docked,
   });
   const collaboration = useSidebarResize({
-    storageKey: 'bu7design-v2-collaboration-card-width',
+    storageKey: "bu7design-v2-collaboration-card-width",
     defaultWidth: 340,
     containerWidth,
     otherWidth: tools.width,
-    edge: 'right',
+    edge: "right",
     enabled: docked && Boolean(rightColumn),
   });
 
@@ -104,18 +107,18 @@ export function DraftLayout({
       {/* With a view switch the row is three columns, so the toolbar stays centred beside it. */}
       <div
         className={cn(
-          'shrink-0 items-center gap-2 px-4 py-2',
+          "shrink-0 items-center gap-2 px-4 py-2",
           viewSwitch
-            ? 'grid grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]'
-            : 'flex justify-center',
+            ? "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]"
+            : "flex justify-center",
         )}
       >
         {viewSwitch}
         <div
           aria-disabled={toolbarDisabled || undefined}
           className={cn(
-            'flex min-w-0 items-center justify-center gap-2',
-            toolbarDisabled && 'pointer-events-none opacity-50',
+            "flex min-w-0 items-center justify-center gap-2",
+            toolbarDisabled && "pointer-events-none opacity-50",
           )}
         >
           <FormattingToolbar
@@ -132,8 +135,8 @@ export function DraftLayout({
             aria-disabled={toolbarDisabled || undefined}
             onClick={() => setCollabOpen((open) => !open)}
             className={cn(
-              'flex h-10 shrink-0 items-center gap-1.5 justify-self-start rounded-xl bg-white px-3 text-sm text-neutral-800 hover:bg-neutral-50',
-              toolbarDisabled && 'pointer-events-none opacity-50',
+              "flex h-10 shrink-0 items-center gap-1.5 justify-self-start rounded-xl bg-white px-3 text-sm text-neutral-800 hover:bg-neutral-50",
+              toolbarDisabled && "pointer-events-none opacity-50",
             )}
           >
             <MessageSquare className="size-4" />
@@ -142,10 +145,15 @@ export function DraftLayout({
         )}
       </div>
 
-      {override && <div className="flex min-h-0 flex-1 flex-col">{override}</div>}
+      {override && (
+        <div className="flex min-h-0 flex-1 flex-col">{override}</div>
+      )}
       <div
         ref={containerRef}
-        className={cn('relative flex min-h-0 flex-1 px-2', override && 'hidden')}
+        className={cn(
+          "relative flex min-h-0 flex-1 px-2",
+          override && "hidden",
+        )}
       >
         <aside
           aria-label={editorCopy.modules}
@@ -157,6 +165,7 @@ export function DraftLayout({
             onChange={rail.onChange}
             badges={rail.badges}
             disabled={rail.disabled}
+            hidden={rail.hidden}
           />
           {leftCard}
         </aside>
@@ -184,8 +193,8 @@ export function DraftLayout({
                 style={{ width: collaboration.width }}
                 className={
                   rightColumn.disabled
-                    ? 'pointer-events-none flex min-h-0 shrink-0 flex-col p-2 opacity-50'
-                    : 'flex min-h-0 shrink-0 flex-col p-2'
+                    ? "pointer-events-none flex min-h-0 shrink-0 flex-col p-2 opacity-50"
+                    : "flex min-h-0 shrink-0 flex-col p-2"
                 }
               >
                 {rightColumn.content}
@@ -197,8 +206,8 @@ export function DraftLayout({
                 aria-label={rightColumn.label}
                 aria-disabled={rightColumn.disabled || undefined}
                 className={cn(
-                  'shadow-elevation-2 absolute bottom-2 right-2 top-2 z-20 flex w-[340px] max-w-[calc(100%-1rem)] flex-col rounded-2xl',
-                  rightColumn.disabled && 'pointer-events-none opacity-50',
+                  "shadow-elevation-2 absolute bottom-2 right-2 top-2 z-20 flex w-[340px] max-w-[calc(100%-1rem)] flex-col rounded-2xl",
+                  rightColumn.disabled && "pointer-events-none opacity-50",
                 )}
               >
                 <button

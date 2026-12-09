@@ -177,6 +177,10 @@ const en = {
   noTemplatesTitle: 'No templates yet',
   noTemplatesBody: 'Create your first template to reuse agreements and get documents ready faster.',
   createTemplate: 'Create template',
+  noTemplatesTryPrefix: 'Try use',
+  noTemplatesTryOr: 'or',
+  noTemplatesTryAchilles: 'Achilles’s Template',
+  noTemplatesTryCreate: 'Create new Template',
   saveTemplateTitle: 'Create New Template',
   saveAsTemplateOfferTitle: 'Save this document as a template?',
   saveAsTemplateOfferBody:
@@ -544,6 +548,10 @@ const id: FlowCopy = {
   noTemplatesBody:
     'Buat templat pertama Anda untuk memakai ulang perjanjian dan menyiapkan dokumen lebih cepat.',
   createTemplate: 'Buat templat',
+  noTemplatesTryPrefix: 'Coba gunakan',
+  noTemplatesTryOr: 'atau',
+  noTemplatesTryAchilles: 'Templat Achilles',
+  noTemplatesTryCreate: 'Buat Templat baru',
   saveTemplateTitle: 'Buat Templat Baru',
   saveAsTemplateOfferTitle: 'Simpan dokumen ini sebagai templat?',
   saveAsTemplateOfferBody:

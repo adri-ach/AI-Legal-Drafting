@@ -26,6 +26,14 @@ import {
   getFileTypeCategory,
 } from '@business-control-ui/ui';
 import { DocxPreview } from '@/features/drafting/components/onboarding/DocxPreview';
+import { GOVERNING_LAWS } from '@/features/drafting/fixtures/doc-types';
+import {
+  docTypeFromPrompt,
+  fixtureTemplateId,
+  setPendingTemplateUpload,
+} from '@/features/drafting/onboarding';
+import { useDraftingStore } from '@/features/drafting/store';
+import { useHeaderStore } from '@/stores/header-store';
 import type { VaultAction } from './vault/actions';
 import { loadBlob } from './vault/files';
 import type { VaultItem } from './vault/vault-store';
@@ -53,7 +61,7 @@ function HeaderAction({
 }
 
 /** The Word preview's "More" menu. */
-function MoreMenu({ onReview, onNewDraft }: { onReview: () => void; onNewDraft: () => void }) {
+function MoreMenu({ onReview, onTemplate }: { onReview: () => void; onTemplate: () => void }) {
   return (
     <DropdownRoot modal={false}>
       <DropdownTrigger asChild>
@@ -68,9 +76,9 @@ function MoreMenu({ onReview, onNewDraft }: { onReview: () => void; onNewDraft: 
             <FilePenLine className="size-[18px] shrink-0" aria-hidden />
             Review document
           </DropdownItem>
-          <DropdownItem onSelect={onNewDraft}>
+          <DropdownItem onSelect={onTemplate}>
             <FilePlus2 className="size-[18px] shrink-0" aria-hidden />
-            Generate New Legal Draft
+            Make this as Draft Template
           </DropdownItem>
         </DropdownContent>
       </DropdownPortal>
@@ -174,6 +182,34 @@ export function PreviewOverlay({
   const isWord = getFileTypeCategory(item.name) === 'word';
   const unavailable = (feature: string) => () => onAction({ type: 'unavailable', feature });
   const download = () => onAction({ type: 'download', items: [item] });
+  const activeCompany = useHeaderStore((s) => s.activeCompany);
+
+  // The editor can't open an arbitrary .docx yet: the review runs on a draft of the matching
+  // document type, named after the file.
+  const review = () => {
+    const docTypeId = docTypeFromPrompt(item.name.replace(/_/g, ' '));
+    const draftId = useDraftingStore.getState().createDraft(
+      {
+        docTypeId,
+        templateId: fixtureTemplateId(docTypeId),
+        language: 'id',
+        governingLaw: GOVERNING_LAWS[0],
+      },
+      {
+        companyBase: activeCompany
+          ? { businessName: activeCompany.name, npwp: activeCompany.npwp }
+          : {},
+        name: item.name.replace(/\.docx?$/i, ''),
+      },
+    );
+    void navigate({ to: '/drafts/$draftId', params: { draftId }, search: { module: 'review' } });
+  };
+  // Without a readable file the template page falls back to its upload pane.
+  const makeTemplate = async () => {
+    const blob = await loadBlob(item).catch(() => null);
+    setPendingTemplateUpload(blob ? new File([blob], item.name) : null);
+    void navigate({ to: '/drafts/templates/new' });
+  };
 
   useEffect(() => {
     // A drawer opened on top handles Escape first and marks the event.
@@ -218,8 +254,8 @@ export function PreviewOverlay({
                 Edit
               </HeaderAction>
               <MoreMenu
-                onReview={unavailable('Document review')}
-                onNewDraft={() => void navigate({ to: '/drafts/onboarding' })}
+                onReview={review}
+                onTemplate={() => void makeTemplate()}
               />
             </>
           )}

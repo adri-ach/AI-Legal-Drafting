@@ -16,11 +16,10 @@ import { WorkflowIllustration } from './WorkflowIllustration';
  * first-time onboarding and the My Documents empty state.
  */
 
-const highlights = [
-  'Draft and review documents with AI',
-  'Automate workflows from creation to completion',
-  'Sign and stamp documents in a blink',
-  'Daily AI-powered compliance reviews with on-demand expert assistance',
+const steps = [
+  'Start from your template, or tell AI what you need.',
+  'AI flags risk and compliance gaps. Ask an expert when unsure.',
+  'Sign, add e-Materai, and share it with your partner.',
 ];
 
 const services = [
@@ -43,10 +42,6 @@ const CTA = 'flex h-10 items-center gap-2 rounded-full px-5 text-base font-mediu
 function Ctas({ onUpload, stacked }: { onUpload: () => void; stacked?: boolean }) {
   return (
     <div className={`flex gap-2.5 ${stacked ? 'flex-col items-start' : 'flex-wrap items-center'}`}>
-      <button type="button" onClick={onUpload} className={`${CTA} bg-neutral-900 text-white`}>
-        <Upload className="size-[18px]" aria-hidden />
-        Upload New Document
-      </button>
       <Link
         to="/drafts/onboarding"
         search={{ templates: 'none' }}
@@ -56,6 +51,10 @@ function Ctas({ onUpload, stacked }: { onUpload: () => void; stacked?: boolean }
         Create Draft Document
         <Beta />
       </Link>
+      <button type="button" onClick={onUpload} className={`${CTA} bg-neutral-900 text-white`}>
+        <Upload className="size-[18px]" aria-hidden />
+        Upload your document
+      </button>
     </div>
   );
 }
@@ -65,16 +64,19 @@ function Hero({ onUpload, stacked }: { onUpload: () => void; stacked?: boolean }
     <div className="flex max-w-[566px] flex-col gap-8">
       <div className="flex max-w-[480px] flex-col gap-6">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[28px] font-semibold leading-10">End-to-end document automation</h2>
+          <p className="text-sm font-semibold text-progress-600">Document Automation</p>
+          <h2 className="text-balance text-3xl font-semibold">
+            Create your documents and get them reviewed
+          </h2>
           <p className="text-sm text-neutral-700">
-            Create, manage, and complete business documents in one place.
+            Automate your documents creation from templates or AI, and review them for risk before you sign.
           </p>
         </div>
         <ul className="flex flex-col gap-3">
-          {highlights.map((item) => (
-            <li key={item} className="flex items-start gap-1.5 text-sm">
-              <CircleCheck className="size-5 shrink-0 text-[#2259e1]" aria-hidden />
-              {item}
+          {steps.map((text) => (
+            <li key={text} className="flex items-start gap-1.5 text-sm">
+              <CircleCheck className="size-5 shrink-0 text-brand-accent" aria-hidden />
+              {text}
             </li>
           ))}
         </ul>

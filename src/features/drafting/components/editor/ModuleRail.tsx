@@ -1,18 +1,18 @@
-import type { KeyboardEvent, ReactNode } from 'react';
-import { cn } from '@business-control-ui/ui';
-import { useEditorCopy } from '../../editor-i18n';
-import { sideCard, sideCardTitle } from '../workspace/styles';
-import { MODULE_ICONS, type EditorModule } from './module-icons';
+import type { KeyboardEvent, ReactNode } from "react";
+import { cn } from "@business-control-ui/ui";
+import { useEditorCopy } from "../../editor-i18n";
+import { sideCard, sideCardTitle } from "../workspace/styles";
+import { MODULE_ICONS, type EditorModule } from "./module-icons";
 
 export type { EditorModule };
 
 const ORDER: EditorModule[] = [
-  'emeterai',
-  'esign',
-  'assistant',
-  'review',
-  'questionnaire',
-  'tools',
+  "emeterai",
+  "esign",
+  "assistant",
+  "review",
+  "questionnaire",
+  "tools",
 ];
 
 /** Left rail (Figma "Sidebar Group", plus a label under each icon): swaps the module card beside it. */
@@ -21,6 +21,7 @@ export function ModuleRail({
   onChange,
   badges,
   disabled,
+  hidden,
 }: {
   active: EditorModule;
   onChange: (module: EditorModule) => void;
@@ -28,15 +29,22 @@ export function ModuleRail({
   badges?: Partial<Record<EditorModule, number>>;
   /** Modules shown but not selectable yet, e.g. before the draft is generated. */
   disabled?: EditorModule[];
+  /** Modules left out of the rail, e.g. Questionnaire on a published document. */
+  hidden?: EditorModule[];
 }) {
   const { copy } = useEditorCopy();
-  const enabled = ORDER.filter((module) => !disabled?.includes(module));
+  const visible = ORDER.filter((module) => !hidden?.includes(module));
+  const enabled = visible.filter((module) => !disabled?.includes(module));
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const next = enabled[(enabled.indexOf(active) + step + enabled.length) % enabled.length];
+    const next =
+      enabled[
+        (enabled.indexOf(active) + step + enabled.length) % enabled.length
+      ];
     onChange(next);
     document.getElementById(`module-tab-${next}`)?.focus();
   };
@@ -49,7 +57,7 @@ export function ModuleRail({
       onKeyDown={onKeyDown}
       className="flex w-20 shrink-0 flex-col gap-1 self-start rounded-lg bg-white p-1.5"
     >
-      {ORDER.map((module) => {
+      {visible.map((module) => {
         const selected = active === module;
         const badge = badges?.[module];
         const label = copy[module];
@@ -67,16 +75,16 @@ export function ModuleRail({
             disabled={off}
             onClick={() => onChange(module)}
             className={cn(
-              'relative flex w-full flex-col items-center gap-1 rounded-sm py-2 transition-colors',
-              selected ? 'bg-progress-50' : 'hover:bg-neutral-100',
-              off && 'cursor-not-allowed opacity-40 hover:bg-transparent',
+              "relative flex w-full flex-col items-center gap-1 rounded-sm py-2 transition-colors",
+              selected ? "bg-progress-50" : "hover:bg-neutral-100",
+              off && "cursor-not-allowed opacity-40 hover:bg-transparent",
             )}
           >
             <img src={MODULE_ICONS[module]} alt="" width={24} height={24} />
             <span
               className={cn(
-                'text-center text-[10px] leading-3',
-                selected ? 'text-link font-medium' : 'text-neutral-700',
+                "text-center text-[10px] leading-3",
+                selected ? "text-link font-medium" : "text-neutral-700",
               )}
             >
               {label}
@@ -121,8 +129,8 @@ export function ModuleCard({
       aria-labelledby={`module-tab-${module}`}
       className={cn(
         sideCard,
-        'flex min-w-0 flex-1 flex-col overflow-clip',
-        fill ? 'min-h-0 self-stretch' : 'self-start',
+        "flex min-w-0 flex-1 flex-col overflow-clip",
+        fill ? "min-h-0 self-stretch" : "self-start",
       )}
     >
       <header className="flex flex-col gap-1 px-[18px] py-3">
@@ -132,10 +140,18 @@ export function ModuleCard({
           </span>
           <h2 className={sideCardTitle}>{title}</h2>
         </div>
-        {subtitle && <div className="pl-9 text-xs leading-[1.6] text-neutral-600">{subtitle}</div>}
+        {subtitle && (
+          <div className="pl-9 text-xs leading-[1.6] text-neutral-600">
+            {subtitle}
+          </div>
+        )}
       </header>
       <div
-        className={cn(fill ? 'flex min-h-0 flex-1 flex-col' : (bodyClassName ?? 'px-[18px] pb-4'))}
+        className={cn(
+          fill
+            ? "flex min-h-0 flex-1 flex-col"
+            : (bodyClassName ?? "px-[18px] pb-4"),
+        )}
       >
         {children}
       </div>

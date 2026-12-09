@@ -34,7 +34,7 @@ const ROWS: FlowRow[] = [
     launch: 'onboarding',
     steps: [
       'Onboarding (Figma 1494:16995)',
-      '“Upload New Document”, or drag files onto the page',
+      '“Upload your document”, or drag files onto the page',
       'The upload tray shows progress bottom-right',
       'My Documents lists the files',
       'Click a file to preview it',
@@ -49,7 +49,7 @@ const ROWS: FlowRow[] = [
     launch: 'empty',
     steps: [
       'My Documents empty state (Figma 1495:24296)',
-      '“Upload New Document”, or drag files onto the page',
+      '“Upload your document”, or drag files onto the page',
       'The upload tray shows progress bottom-right',
       'My Documents lists the files',
     ],

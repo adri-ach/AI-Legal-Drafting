@@ -39,6 +39,8 @@ export interface DraftSearch {
   focus?: string;
   /** `template` shows the library template the draft was made from (read-only). */
   view?: 'template';
+  /** `review` opens the editor on AI Review ("Review document" in the file preview). */
+  module?: 'review';
 }
 
 const FOCUS_TARGET = /^(q|cf)-[\w-]+$/;
@@ -49,5 +51,6 @@ export function parseDraftSearch(raw: Record<string, unknown>): DraftSearch {
   if (raw.from === 'drafts') search.from = 'drafts';
   if (typeof raw.focus === 'string' && FOCUS_TARGET.test(raw.focus)) search.focus = raw.focus;
   if (raw.view === 'template') search.view = 'template';
+  if (raw.module === 'review') search.module = 'review';
   return search;
 }

@@ -9,7 +9,16 @@ export const draftWorkspaceRoute = createRoute({
   validateSearch: parseDraftSearch,
   component: function DraftWorkspaceRoute() {
     const { draftId } = draftWorkspaceRoute.useParams();
-    const { step, from, focus, view } = draftWorkspaceRoute.useSearch();
-    return <DraftPage draftId={draftId} step={step} from={from} focus={focus} view={view} />;
+    const { step, from, focus, view, module } = draftWorkspaceRoute.useSearch();
+    return (
+      <DraftPage
+        draftId={draftId}
+        step={step}
+        from={from}
+        focus={focus}
+        view={view}
+        module={module}
+      />
+    );
   },
 });

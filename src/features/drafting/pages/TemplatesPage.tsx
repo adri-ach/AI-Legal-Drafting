@@ -164,7 +164,10 @@ export function TemplatesPage({
                         </button>
                       </div>
                     ) : (
-                      <NoTemplatesState />
+                      <NoTemplatesState
+                        onUseAchilles={() => setSource('achilles')}
+                        onCreateNew={createTemplate}
+                      />
                     )
                   }
                 />

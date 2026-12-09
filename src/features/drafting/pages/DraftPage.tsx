@@ -7,35 +7,35 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { CheckCircle2 } from 'lucide-react';
-import { Button, DialogShell } from '@business-control-ui/ui';
-import { AiPreparedAlert } from '../components/flow/AiPreparedAlert';
-import { PreviewWorkspace } from '../components/preview/PreviewWorkspace';
-import { PublishDialog } from '../components/preview/PublishDialog';
-import { PublishingProgress } from '../components/publish/PublishingProgress';
-import { SaveAsTemplateDialog } from '../components/publish/SaveAsTemplateDialog';
-import { ShareDialog } from '../components/share/ShareDialog';
-import { EditorHeader } from '../components/editor/EditorHeader';
-import { SegmentedTabs } from '../components/workspace/SegmentedTabs';
-import { draftAsDocxFile, exportWord } from '../export';
-import { exportPdf } from '../pdf';
-import { useFlowCopy } from '../flow-i18n';
-import { DOC_TYPE_GROUPS } from '../fixtures/doc-types';
-import { draftTemplate } from '../template-definition';
-import { useDraftAutosave } from '../hooks/use-draft-autosave';
-import { useEditTemplate } from '../hooks/use-edit-template';
-import { useDraftingLanguage } from '../i18n';
-import { waitForAi } from '../mock-ai';
-import { setPendingTemplateUpload } from '../onboarding';
-import { computeProgress, findConflicts } from '../progress';
-import { MOCK_AUTHOR, useDraftingStore } from '../store';
-import type { Draft, EditMode, Template } from '../types';
+} from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
+import { Button, DialogShell } from "@business-control-ui/ui";
+import { AiPreparedAlert } from "../components/flow/AiPreparedAlert";
+import { PreviewWorkspace } from "../components/preview/PreviewWorkspace";
+import { PublishDialog } from "../components/preview/PublishDialog";
+import { PublishingProgress } from "../components/publish/PublishingProgress";
+import { SaveAsTemplateDialog } from "../components/publish/SaveAsTemplateDialog";
+import { ShareDialog } from "../components/share/ShareDialog";
+import { EditorHeader } from "../components/editor/EditorHeader";
+import { SegmentedTabs } from "../components/workspace/SegmentedTabs";
+import { draftAsDocxFile, exportWord } from "../export";
+import { exportPdf } from "../pdf";
+import { useFlowCopy } from "../flow-i18n";
+import { DOC_TYPE_GROUPS } from "../fixtures/doc-types";
+import { draftTemplate } from "../template-definition";
+import { useDraftAutosave } from "../hooks/use-draft-autosave";
+import { useEditTemplate } from "../hooks/use-edit-template";
+import { useDraftingLanguage } from "../i18n";
+import { waitForAi } from "../mock-ai";
+import { setPendingTemplateUpload } from "../onboarding";
+import { computeProgress, findConflicts } from "../progress";
+import { MOCK_AUTHOR, useDraftingStore } from "../store";
+import type { Draft, EditMode, Template } from "../types";
 
 // The Word editor (SuperDoc) is heavy and only the Template tab needs it.
 const TemplatePreview = lazy(() =>
-  import('../components/template/TemplatePreview').then((module) => ({
+  import("../components/template/TemplatePreview").then((module) => ({
     default: module.TemplatePreview,
   })),
 );
@@ -50,27 +50,33 @@ export function DraftPage({
   from,
   focus,
   view,
+  module,
 }: {
   draftId: string;
-  step?: 'questionnaire';
-  from?: 'drafts';
+  step?: "questionnaire";
+  from?: "drafts";
   /** Question or company field to open the questionnaire on. */
   focus?: string;
   /** `template` shows the library template the draft was generated from. */
-  view?: 'template';
+  view?: "template";
+  /** Opens the editor on this module. */
+  module?: "review";
 }) {
   const { copy, locale } = useDraftingLanguage();
   const { copy: flowCopy } = useFlowCopy();
   const navigate = useNavigate();
   const draft = useDraftingStore((s) => s.drafts[draftId]);
-  const template = draftTemplate(draft, useDraftingStore.getState().templateDefinitions);
+  const template = draftTemplate(
+    draft,
+    useDraftingStore.getState().templateDefinitions,
+  );
   const editTemplate = useEditTemplate(draftId);
 
   if (!draft || !template) {
     return (
       <div className="bg-neutral-75 flex h-screen flex-col items-center justify-center gap-4 text-sm text-neutral-600">
         <p>{copy.draftNotFound}</p>
-        <Button variant="primary" onClick={() => void navigate({ to: '/' })}>
+        <Button variant="primary" onClick={() => void navigate({ to: "/" })}>
           {copy.startNewDraft}
         </Button>
       </div>
@@ -82,73 +88,82 @@ export function DraftPage({
   // Template". Older prompt drafts with neither keep the switch with Template disabled.
   const source = draft.sourceTemplate ?? draft.generatedTemplate;
   const templateOnly = Boolean(source && draft.templateOnly);
-  const showTemplate = Boolean(source) && (templateOnly || view === 'template');
-  const showView = (next: 'template' | 'draft') =>
+  // A published document is not a draft anymore: no Template | My Draft switch.
+  const isDocument = Boolean(draft.published);
+  const showTemplate =
+    !isDocument && Boolean(source) && (templateOnly || view === "template");
+  const showView = (next: "template" | "draft") =>
     void navigate({
-      to: '/drafts/$draftId',
+      to: "/drafts/$draftId",
       params: { draftId },
       search: {
         ...(step ? { step } : {}),
         ...(from ? { from } : {}),
-        ...(next === 'template' ? { view: 'template' as const } : {}),
+        ...(next === "template" ? { view: "template" as const } : {}),
       },
       replace: true,
     });
-  const views: DraftViews = {
-    viewSwitch: (
-      <SegmentedTabs
-        outlined
-        label={flowCopy.draftViews}
-        value={showTemplate ? 'template' : 'draft'}
-        onChange={showView}
-        tabs={[
-          {
-            id: 'template',
-            label: flowCopy.viewTemplate,
-            ...(source ? {} : { disabled: true, hint: flowCopy.noSourceTemplate }),
-          },
-          {
-            id: 'draft',
-            label: flowCopy.viewMyDraft,
-            ...(templateOnly ? { disabled: true, hint: flowCopy.myDraftLocked } : {}),
-          },
-        ]}
-      />
-    ),
-    templateView:
-      source && showTemplate ? (
-        <Suspense
-          fallback={
-            <p role="status" className="p-6 text-sm text-neutral-600">
-              {flowCopy.openingTemplate}
-            </p>
-          }
-        >
-          <TemplatePreview
-            source={source}
-            // Edit template is always offered; Use This Template only while the draft is just a template.
-            actions={{
-              ...(templateOnly
-                ? {
-                    onUse: () => {
-                      useDraftingStore.getState().confirmTemplate(draftId);
-                      showView('draft');
-                    },
-                  }
-                : {}),
-              onEdit: (exportDocx) => editTemplate.edit(draft, exportDocx),
-              editing: editTemplate.editing,
-              editError: editTemplate.error,
-            }}
+  const views: DraftViews = isDocument
+    ? {}
+    : {
+        viewSwitch: (
+          <SegmentedTabs
+            outlined
+            label={flowCopy.draftViews}
+            value={showTemplate ? "template" : "draft"}
+            onChange={showView}
+            tabs={[
+              {
+                id: "template",
+                label: flowCopy.viewTemplate,
+                ...(source
+                  ? {}
+                  : { disabled: true, hint: flowCopy.noSourceTemplate }),
+              },
+              {
+                id: "draft",
+                label: flowCopy.viewMyDraft,
+                ...(templateOnly
+                  ? { disabled: true, hint: flowCopy.myDraftLocked }
+                  : {}),
+              },
+            ]}
           />
-        </Suspense>
-      ) : undefined,
-  };
+        ),
+        templateView:
+          source && showTemplate ? (
+            <Suspense
+              fallback={
+                <p role="status" className="p-6 text-sm text-neutral-600">
+                  {flowCopy.openingTemplate}
+                </p>
+              }
+            >
+              <TemplatePreview
+                source={source}
+                // Edit template is always offered; Use This Template only while the draft is just a template.
+                actions={{
+                  ...(templateOnly
+                    ? {
+                        onUse: () => {
+                          useDraftingStore.getState().confirmTemplate(draftId);
+                          showView("draft");
+                        },
+                      }
+                    : {}),
+                  onEdit: (exportDocx) => editTemplate.edit(draft, exportDocx),
+                  editing: editTemplate.editing,
+                  editError: editTemplate.error,
+                }}
+              />
+            </Suspense>
+          ) : undefined,
+      };
 
   const docTypeLabel =
     DOC_TYPE_GROUPS.flatMap((group) => group.docTypes).find(
       (type) => type.id === draft.meta.docTypeId,
-    )?.label[locale] ?? '';
+    )?.label[locale] ?? "";
   return (
     <EditorView
       key={draft.id}
@@ -158,6 +173,7 @@ export function DraftPage({
       docTypeLabel={docTypeLabel}
       from={from}
       focusTarget={focus}
+      initialModule={module}
     />
   );
 }
@@ -175,13 +191,15 @@ function EditorView({
   docTypeLabel,
   from,
   focusTarget,
+  initialModule,
 }: {
   draft: Draft;
   template: Template;
   views: DraftViews;
   docTypeLabel: string;
-  from?: 'drafts';
+  from?: "drafts";
   focusTarget?: string;
+  initialModule?: "review";
 }) {
   const { copy } = useDraftingLanguage();
   const { copy: flowCopy } = useFlowCopy();
@@ -202,7 +220,7 @@ function EditorView({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
-  const [publishing, setPublishing] = useState<'word' | 'pdf' | null>(null);
+  const [publishing, setPublishing] = useState<"word" | "pdf" | null>(null);
   /** Bumped per publish; drives the effect so moving to the PDF step does not cancel it. */
   const [publishRun, setPublishRun] = useState(0);
   /** The invite-partner step every publish continues into before the preview. */
@@ -212,15 +230,20 @@ function EditorView({
   const [templateOfferOpen, setTemplateOfferOpen] = useState(false);
   const [preparingTemplate, setPreparingTemplate] = useState(false);
   /** Direct/Suggest edits toggle is hidden for now, so the editor always runs in direct mode. */
-  const editMode: EditMode = 'direct';
+  const editMode: EditMode = "direct";
   /** Set when e-Meterai or e-Sign asked to publish first; the publish then opens that page. */
-  const [afterPublish, setAfterPublish] = useState<'stamp' | 'sign' | null>(null);
-  const toSign = () => void navigate({ to: '/drafts/$draftId/sign', params: { draftId } });
-  const toStamp = () => void navigate({ to: '/drafts/$draftId/stamp', params: { draftId } });
-  const toPreview = () => void navigate({ to: '/drafts/$draftId/pdf', params: { draftId } });
+  const [afterPublish, setAfterPublish] = useState<"stamp" | "sign" | null>(
+    null,
+  );
+  const toSign = () =>
+    void navigate({ to: "/drafts/$draftId/sign", params: { draftId } });
+  const toStamp = () =>
+    void navigate({ to: "/drafts/$draftId/stamp", params: { draftId } });
+  const toPreview = () =>
+    void navigate({ to: "/drafts/$draftId/pdf", params: { draftId } });
   const leaveEditor = () => {
     if (unpublished) saveNow();
-    if (from === 'drafts') void navigate({ to: '/drafts' });
+    if (from === "drafts") void navigate({ to: "/drafts" });
     else toCreateDraft();
   };
   const finishInvite = () => {
@@ -230,10 +253,14 @@ function EditorView({
   const saveAsTemplate = async () => {
     setPreparingTemplate(true);
     try {
-      const file = await draftAsDocxFile(template, draft, draft.published?.name ?? draft.name);
+      const file = await draftAsDocxFile(
+        template,
+        draft,
+        draft.published?.name ?? draft.name,
+      );
       setPendingTemplateUpload(file);
       void navigate({
-        to: '/drafts/templates/new',
+        to: "/drafts/templates/new",
         search: draft.folderId ? { folderId: draft.folderId } : {},
       });
     } catch {
@@ -245,15 +272,15 @@ function EditorView({
   };
   const toCreateDraft = () =>
     void navigate({
-      to: '/drafts/onboarding',
+      to: "/drafts/onboarding",
       search: draft.folderId ? { folderId: draft.folderId } : {},
     });
 
   // e-Meterai / e-Sign cards: a published draft goes straight to its page; otherwise publish
   // first and continue there once the PDF exists.
-  const launch = (kind: 'stamp' | 'sign') => {
+  const launch = (kind: "stamp" | "sign") => {
     if (draft.published) {
-      if (kind === 'stamp') toStamp();
+      if (kind === "stamp") toStamp();
       else toSign();
       return;
     }
@@ -266,16 +293,16 @@ function EditorView({
   useEffect(() => {
     if (!publishRun) return;
     let cancelled = false;
-    setPublishing('word');
+    setPublishing("word");
     void (async () => {
       await waitForAi();
       if (cancelled) return;
-      setPublishing('pdf');
+      setPublishing("pdf");
       await waitForAi();
       if (cancelled) return;
       setPublishing(null);
-      if (afterPublish === 'stamp') toStamp();
-      else if (afterPublish === 'sign') toSign();
+      if (afterPublish === "stamp") toStamp();
+      else if (afterPublish === "sign") toSign();
       else setInviteOpen(true);
     })();
     return () => {
@@ -285,8 +312,14 @@ function EditorView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publishRun]);
 
-  const progress = useMemo(() => computeProgress(template, draft), [template, draft]);
-  const conflicts = useMemo(() => findConflicts(draft.company, draft.parties), [draft]);
+  const progress = useMemo(
+    () => computeProgress(template, draft),
+    [template, draft],
+  );
+  const conflicts = useMemo(
+    () => findConflicts(draft.company, draft.parties),
+    [draft],
+  );
 
   useEffect(() => {
     if (!toast) return;
@@ -297,7 +330,9 @@ function EditorView({
   return (
     <div className="bg-neutral-75 flex h-screen flex-col text-neutral-800">
       <EditorHeader
-        backLabel={from === 'drafts' ? flowCopy.draftList : flowCopy.createDraft}
+        backLabel={
+          from === "drafts" ? flowCopy.draftList : flowCopy.createDraft
+        }
         onBack={() => setConfirmLeave(true)}
         name={draft.name}
         onRename={(name) => store.rename(draftId, name)}
@@ -332,6 +367,7 @@ function EditorView({
         editMode={editMode}
         onLaunch={launch}
         focusTarget={focusTarget}
+        initialModule={initialModule}
         onExportWord={() => exportWord(template, draft)}
         onExportPdf={() => exportPdf(template, draft)}
         onReset={() => setConfirmReset(true)}
@@ -347,7 +383,9 @@ function EditorView({
           defaultName={draft.published?.name ?? draft.name}
           onOpenChange={setPublishOpen}
           onDownload={(format, name) =>
-            format === 'docx' ? exportWord(template, draft, name) : exportPdf(template, draft)
+            format === "docx"
+              ? exportWord(template, draft, name)
+              : exportPdf(template, draft)
           }
           onPublish={(record) => {
             store.publish(draftId, record);
@@ -405,7 +443,10 @@ function EditorView({
           <>
             <span />
             <div className="flex gap-3">
-              <Button variant="outline-secondary" onClick={() => setConfirmReset(false)}>
+              <Button
+                variant="outline-secondary"
+                onClick={() => setConfirmReset(false)}
+              >
                 {copy.cancel}
               </Button>
               <Button
@@ -434,7 +475,10 @@ function EditorView({
           <>
             <span />
             <div className="flex gap-3">
-              <Button variant="outline-secondary" onClick={() => setConfirmLeave(false)}>
+              <Button
+                variant="outline-secondary"
+                onClick={() => setConfirmLeave(false)}
+              >
                 {copy.cancel}
               </Button>
               <Button
@@ -446,7 +490,7 @@ function EditorView({
               >
                 {unpublished
                   ? copy.saveAndLeave
-                  : from === 'drafts'
+                  : from === "drafts"
                     ? copy.leaveToList
                     : copy.leaveAndCreate}
               </Button>
@@ -457,7 +501,7 @@ function EditorView({
         <p className="px-6 py-5 text-sm text-neutral-600">
           {unpublished
             ? copy.saveAndLeaveBody
-            : from === 'drafts'
+            : from === "drafts"
               ? copy.leaveToListBody
               : copy.leaveDraftBody}
         </p>
@@ -468,7 +512,10 @@ function EditorView({
           role="status"
           className="shadow-elevation-2 fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 items-center gap-2 rounded-full bg-neutral-900 px-4 py-2.5 text-sm text-white"
         >
-          <CheckCircle2 aria-hidden="true" className="text-success-500 size-4" />
+          <CheckCircle2
+            aria-hidden="true"
+            className="text-success-500 size-4"
+          />
           {toast}
         </div>
       )}

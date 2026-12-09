@@ -54,17 +54,32 @@ interface AiTokenState {
 export const AI_ACTION_COST = 1;
 
 export const AI_TOKEN_STORAGE_KEY = 'bu7design-v2-ai-tokens';
+const AI_TOKEN_SESSION_KEY = 'bu7design-v2-ai-tokens-session';
+const AI_TOKEN_INITIAL = 10;
+
+declare const __SERVER_SESSION__: string;
 
 export const useAiTokenStore = create<AiTokenState>()(
   persist(
     (set) => ({
-      tokens: 10,
+      tokens: AI_TOKEN_INITIAL,
       spend: (count) => set((state) => ({ tokens: Math.max(0, state.tokens - count) })),
     }),
     {
       name: AI_TOKEN_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ tokens: state.tokens }),
+      // A restarted dev server is a fresh start: refill the balance once per server session.
+      merge: (persisted, current) => {
+        let isNewSession = true;
+        try {
+          isNewSession = localStorage.getItem(AI_TOKEN_SESSION_KEY) !== __SERVER_SESSION__;
+          if (isNewSession) localStorage.setItem(AI_TOKEN_SESSION_KEY, __SERVER_SESSION__);
+        } catch {
+          /* storage unavailable: keep the default */
+        }
+        return isNewSession ? current : { ...current, ...(persisted as Partial<AiTokenState>) };
+      },
     },
   ),
 );

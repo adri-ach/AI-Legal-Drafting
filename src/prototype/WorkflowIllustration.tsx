@@ -4,9 +4,7 @@ import gsap from 'gsap';
 import {
   Check,
   Flag,
-  Pause,
   PenLine,
-  Play,
   ShieldCheck,
   Sparkles,
   Stamp,
@@ -18,7 +16,8 @@ import eMateraiImg from '@/packages/document-actions/assets/e-materai-10000.png'
 /**
  * Animated onboarding hero: one scene per highlight on the left. A page is worked on in
  * focus while the next one waits to its right; a check closes the scene and the pages
- * hand over. Everything lives on one looping GSAP timeline, so it can pause and jump.
+ * hand over. Everything lives on one looping GSAP timeline that pauses on hover.
+ * Colors are the theme tokens from globals.css; each scene and workflow step has its own.
  */
 
 gsap.registerPlugin(useGSAP);
@@ -27,21 +26,65 @@ const STAGE = { width: 440, height: 396 };
 /** Page offsets from the focus position. */
 const QUEUED = { x: 208, scale: 0.7 };
 
-const scenes = [
-  { caption: 'Draft and review with AI', icon: Sparkles },
-  { caption: 'Automated from creation to completion', icon: Workflow },
-  { caption: 'Sign and stamp in a blink', icon: PenLine },
-  { caption: 'Daily compliance checks, experts on call', icon: ShieldCheck },
+/** One token family per meaning, so labels stay apart at a glance. */
+const TONES = {
+  blue: {
+    label: 'border-alert-info-border/50 bg-progress-50 text-alert-info-text',
+    chip: 'bg-alert-info-bg text-alert-info-text',
+    text: 'text-alert-info-text',
+    solid: 'bg-progress-500',
+    ring: 'border-progress-500 text-progress-500',
+  },
+  orange: {
+    label: 'border-warning-500/40 bg-warning-50 text-warning-700',
+    chip: 'bg-warning-100 text-warning-700',
+    text: 'text-warning-700',
+    solid: 'bg-warning-500',
+    ring: 'border-warning-500 text-warning-600',
+  },
+  green: {
+    label: 'border-success-500/40 bg-success-50 text-success-700',
+    chip: 'bg-success-100 text-success-700',
+    text: 'text-success-700',
+    solid: 'bg-success-600',
+    ring: 'border-success-600 text-success-600',
+  },
+  red: {
+    label: 'border-error-500/30 bg-error-50 text-error-700',
+    chip: 'bg-error-100 text-error-700',
+    text: 'text-error-700',
+    solid: 'bg-error-600',
+    ring: 'border-error-600 text-error-600',
+  },
+  ink: {
+    label: 'border-neutral-350 bg-neutral-0 text-neutral-900',
+    chip: 'bg-neutral-150 text-neutral-900',
+    text: 'text-neutral-900',
+    solid: 'bg-neutral-900',
+    ring: 'border-neutral-900 text-neutral-900',
+  },
+};
+type Tone = keyof typeof TONES;
+
+const scenes: { caption: string; icon: typeof Sparkles; tone: Tone }[] = [
+  { caption: 'AI drafts it and flags the risks', icon: Sparkles, tone: 'blue' },
+  { caption: 'Draft, review, sign, share', icon: Workflow, tone: 'ink' },
+  { caption: 'Signed, with e-Materai on it', icon: PenLine, tone: 'green' },
+  { caption: 'Compliance checks, experts to ask', icon: ShieldCheck, tone: 'orange' },
 ];
 
-const steps = ['Draft', 'Review', 'Sign', 'Stored'];
-const weekdays = ['M', 'T', 'W', 'T', 'F'];
+const steps: { name: string; tone: Tone }[] = [
+  { name: 'Draft', tone: 'blue' },
+  { name: 'Review', tone: 'orange' },
+  { name: 'Sign', tone: 'green' },
+  { name: 'Share', tone: 'ink' },
+];
+const CHECKS = 5;
 
-const CARD = 'bg-white shadow-[0_10px_24px_rgba(30,42,120,0.10)]';
-const TAG = `${CARD} absolute flex h-6 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold`;
-const TAG_BLUE = `${TAG} border-[#d6e0ff] text-[#2259e1]`;
-const TAG_AMBER = `${TAG} border-[#fbe3ac] text-[#b45309]`;
-const TAG_GREEN = `${TAG} border-[#c9efd6] text-[#15803d]`;
+const CARD = 'bg-neutral-0 shadow-lg';
+const TAG =
+  'absolute flex h-6 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-semibold shadow-md';
+const tagClass = (tone: Tone) => `${TAG} ${TONES[tone].label}`;
 
 const lines = [
   { top: 62, width: 188 },
@@ -66,7 +109,7 @@ function Bar({
 }) {
   return (
     <span
-      className="absolute overflow-hidden rounded-[2px] bg-[#f2f3f7]"
+      className="absolute overflow-hidden rounded-[2px] bg-neutral-100"
       style={{ top, left, width, height }}
     >
       <span data-ink className={`absolute inset-0 ${className}`} />
@@ -80,18 +123,18 @@ function Page({ index, children }: { index: number; children?: ReactNode }) {
       data-page={index}
       className={`${CARD} absolute left-[38px] top-6 h-[308px] w-[224px] rounded-md`}
     >
-      <Bar className="bg-[#d5d9e6]" top={24} width={96} height={14} />
+      <Bar className="bg-neutral-250" top={24} width={96} height={14} />
       {lines.map((line) => (
-        <Bar key={line.top} className="bg-[#dadee9]" height={5} {...line} />
+        <Bar key={line.top} className="bg-neutral-200" height={5} {...line} />
       ))}
       {clauses.map((top) => (
-        <Bar key={top} className="bg-[#e9ebf2]" top={top} width={188} height={16} />
+        <Bar key={top} className="bg-neutral-150" top={top} width={188} height={16} />
       ))}
-      <Bar className="bg-[#d5d9e6]" top={270} left={126} width={80} height={14} />
+      <Bar className="bg-neutral-250" top={270} left={126} width={80} height={14} />
       {children}
       <span
         data-done
-        className="absolute left-[calc(50%-22px)] top-[calc(50%-22px)] flex size-11 items-center justify-center rounded-full border-2 border-[#2259e1] bg-white text-[#2259e1]"
+        className={`absolute left-[calc(50%-22px)] top-[calc(50%-22px)] flex size-11 items-center justify-center rounded-full border-2 bg-neutral-0 ${TONES[scenes[index]!.tone].ring}`}
       >
         <Check className="size-6" />
       </span>
@@ -103,35 +146,37 @@ function Page({ index, children }: { index: number; children?: ReactNode }) {
 function Scan() {
   return (
     <span className="absolute inset-0 overflow-hidden rounded-md">
-      <span data-scan className="absolute inset-x-0 top-0 h-0.5 bg-[#2259e1]">
+      <span data-scan className="absolute inset-x-0 top-0 h-0.5 bg-progress-500">
         <span
           data-trail="down"
-          className="absolute inset-x-0 bottom-full h-14 bg-linear-to-t from-[#2259e1]/30 to-transparent"
+          className="absolute inset-x-0 bottom-full h-14 bg-linear-to-t from-progress-500/30 to-transparent"
         />
         <span
           data-trail="up"
-          className="absolute inset-x-0 top-full h-14 bg-linear-to-b from-[#2259e1]/30 to-transparent"
+          className="absolute inset-x-0 top-full h-14 bg-linear-to-b from-progress-500/30 to-transparent"
         />
       </span>
     </span>
   );
 }
 
-/** A clause that turns amber when flagged, then is rewritten in blue. */
+/** A clause that turns red when flagged, then is rewritten in green. */
 function RiskClause() {
   return (
     <>
       <span
         data-risk
-        className="absolute left-[18px] top-[160px] h-4 w-[188px] rounded-[2px] border-l-[3px] border-[#f59e0b] bg-[#fdecc4]"
+        className="absolute left-[18px] top-[160px] h-4 w-[188px] rounded-[2px] border-l-[3px] border-error-500 bg-error-100"
       />
       <span
         data-fix
-        className="absolute left-[18px] top-[160px] h-4 w-[188px] rounded-[2px] border-l-[3px] border-[#2259e1] bg-[#dbe5ff]"
+        className="absolute left-[18px] top-[160px] h-4 w-[188px] rounded-[2px] border-l-[3px] border-success-500 bg-success-100"
       />
     </>
   );
 }
+
+const DASH = { strokeWidth: 2, strokeDasharray: '4 3' };
 
 function Illustration() {
   return (
@@ -139,16 +184,16 @@ function Illustration() {
       <Page index={0}>
         <Scan />
         <RiskClause />
-        <span data-tag="drafting" className={`${TAG_BLUE} -top-3 left-[52px] w-[120px] justify-center`}>
+        <span data-tag="drafting" className={`${tagClass('blue')} -top-3 left-[46px] w-[132px] justify-center`}>
           <Sparkles className="size-3" /> Drafting with AI
         </span>
-        <span data-tag="reviewing" className={`${TAG_BLUE} -top-3 left-[52px] w-[120px] justify-center`}>
+        <span data-tag="reviewing" className={`${tagClass('orange')} -top-3 left-[46px] w-[132px] justify-center`}>
           <Sparkles className="size-3" /> Reviewing
         </span>
-        <span data-tag="risk" className={`${TAG_AMBER} -left-7 top-[156px]`}>
+        <span data-tag="risk" className={`${tagClass('red')} -left-7 top-[156px]`}>
           <Flag className="size-3" /> Risk found
         </span>
-        <span data-tag="fixed" className={`${TAG_BLUE} -left-7 top-[156px]`}>
+        <span data-tag="fixed" className={`${tagClass('green')} -left-7 top-[156px]`}>
           <Check className="size-3" /> Fixed
         </span>
       </Page>
@@ -168,7 +213,7 @@ function Illustration() {
             d="M4 32c8-4 18-26 24-26s-8 34-2 34 14-22 20-22-2 18 5 18 9-12 14-12 0 10 7 10 9-9 14-9c4 0 4 6 14 2"
             pathLength={1}
             strokeDasharray="1 1"
-            stroke="#1e2a78"
+            className="stroke-link-hover"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -176,70 +221,70 @@ function Illustration() {
         </svg>
         <span
           data-ripple
-          className="absolute left-[22px] top-[222px] size-[62px] rounded-md border-2 border-[#2259e1]"
+          className="absolute left-[22px] top-[222px] size-[62px] rounded-md border-2 border-warning-500"
         />
         <img data-stamp src={eMateraiImg} alt="" className="absolute left-[22px] top-[222px] size-[62px]" />
-        <span data-tag="signed" className={`${TAG_GREEN} -right-5 top-[192px]`}>
+        <span data-tag="signed" className={`${tagClass('green')} -right-5 top-[192px]`}>
           <PenLine className="size-3" /> Signed
         </span>
-        <span data-tag="stamped" className={`${TAG_GREEN} -left-7 top-[192px]`}>
-          <Stamp className="size-3" /> Stamped
+        <span data-tag="materai" className={`${tagClass('orange')} -left-7 top-[192px]`}>
+          <Stamp className="size-3" /> E-Materai
         </span>
       </Page>
 
       <Page index={3}>
         <Scan />
         <RiskClause />
-        <span data-tag="flagged" className={`${TAG_AMBER} -left-7 top-[156px]`}>
+        <span data-tag="flagged" className={`${tagClass('red')} -left-7 top-[156px]`}>
           <Flag className="size-3" /> Flagged
         </span>
-        <span data-tag="resolved" className={`${TAG_BLUE} -left-7 top-[156px]`}>
+        <span data-tag="resolved" className={`${tagClass('green')} -left-7 top-[156px]`}>
           <Check className="size-3" /> Resolved
         </span>
       </Page>
 
-      {/* Scene 2: the document moves through the workflow by itself. */}
-      <div data-rail className="absolute left-[278px] top-[63px] z-10 w-[150px]">
-        <span className="absolute -left-4 top-[21px] h-0.5 w-4 bg-[#2259e1]" />
-        {steps.map((step, index) => (
-          <div key={step} data-step className={index ? 'mt-[18px]' : ''}>
+      {/* Scene 2: the document moves through the workflow by itself, along flowing dashes. */}
+      <div data-rail className="absolute left-[278px] top-[57px] z-10 w-[150px]">
+        {steps.map(({ name, tone }, index) => (
+          <div key={name} data-step className={index ? 'mt-[22px]' : ''}>
             <div className={`${CARD} relative flex h-11 items-center gap-2.5 rounded-xl px-2.5`}>
               {index > 0 && (
-                <span className="absolute -top-[18px] left-[21px] h-[18px] w-0.5 bg-[#dbe2f7]">
-                  <span data-link className="absolute inset-0 bg-[#2259e1]" />
-                </span>
+                <svg className="absolute -top-[22px] left-[21px]" width="2" height="22">
+                  <line data-dash x1="1" y1="0" x2="1" y2="22" className="stroke-progress-500" {...DASH} />
+                </svg>
               )}
-              <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-[#eef2ff] text-[11px] font-semibold text-[#2259e1]">
+              <span
+                className={`relative flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${TONES[tone].chip}`}
+              >
                 {index + 1}
                 <span
                   data-tick
-                  className="absolute inset-0 flex items-center justify-center rounded-full bg-[#22c55e] text-white"
+                  className={`absolute inset-0 flex items-center justify-center rounded-full text-neutral-0 ${TONES[tone].solid}`}
                 >
                   <Check className="size-3.5" strokeWidth={3} />
                 </span>
               </span>
-              <span className="text-xs font-semibold text-[#1e2a78]">{step}</span>
+              <span className={`text-xs font-semibold ${TONES[tone].text}`}>{name}</span>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Scene 4: the daily review, with an expert one click away. */}
-      <div data-daily className="absolute left-[278px] top-[66px] z-10 flex w-[156px] flex-col gap-3">
+      {/* Scene 4: the compliance check, with an expert one click away. */}
+      <div data-compliance className="absolute left-[278px] top-[66px] z-10 flex w-[156px] flex-col gap-3">
         <div className={`${CARD} flex flex-col gap-2.5 rounded-xl p-2.5`}>
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1e2a78]">
-            <ShieldCheck className="size-4 text-[#2259e1]" /> Daily review
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-warning-700">
+            <ShieldCheck className="size-4 text-warning-600" /> Compliance check
           </span>
           <span className="flex justify-between">
-            {weekdays.map((day, index) => (
+            {Array.from({ length: CHECKS }, (_, index) => (
               <span
                 key={index}
-                className="relative flex size-6 items-center justify-center rounded-full bg-[#eef2ff] text-[10px] font-semibold text-[#6b7280]"
+                className="relative flex size-6 items-center justify-center rounded-full bg-neutral-100"
               >
-                {day}
                 <span
                   data-day
-                  className="absolute inset-0 flex items-center justify-center rounded-full bg-[#2259e1] text-white"
+                  className="absolute inset-0 flex items-center justify-center rounded-full bg-success-600 text-neutral-0"
                 >
                   <Check className="size-3" strokeWidth={3} />
                 </span>
@@ -249,20 +294,20 @@ function Illustration() {
         </div>
         <span
           data-ask
-          className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#171717] text-xs font-semibold text-white"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-neutral-900 text-xs font-semibold text-neutral-0"
         >
           <UserRound className="size-3.5" /> Ask an expert
         </span>
         <div data-expert className={`${CARD} flex items-center gap-2 rounded-xl p-2.5`}>
-          <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-[#dbe5ff] text-[#2259e1]">
+          <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-alert-info-bg text-alert-info-text">
             <UserRound className="size-4" />
-            <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-[#22c55e]" />
+            <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-neutral-0 bg-success-500" />
           </span>
           <span className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold leading-3 text-[#1e2a78]">Expert joined</span>
+            <span className="text-xs font-semibold text-alert-info-text">Expert joined</span>
             <span className="flex gap-1">
               {[0, 1, 2].map((dot) => (
-                <span key={dot} data-dot className="size-1.5 rounded-full bg-[#9aa7d6]" />
+                <span key={dot} data-dot className="size-1.5 rounded-full bg-progress-250" />
               ))}
             </span>
           </span>
@@ -278,19 +323,22 @@ function Illustration() {
       >
         <path
           d="M3 2l14 10.5-6.3.7 3.6 6.4-3 1.6-3.5-6.5L3 19z"
-          fill="#171717"
-          stroke="#fff"
+          className="fill-neutral-900 stroke-neutral-0"
           strokeWidth="1.5"
           strokeLinejoin="round"
         />
       </svg>
 
-      {scenes.map(({ caption, icon: Icon }, index) => (
+      {scenes.map(({ caption, icon: Icon, tone }, index) => (
         <div key={caption} data-caption={index} className="absolute inset-x-0 top-[360px] flex justify-center">
           <span
-            className={`${CARD} flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold text-[#1e2a78]`}
+            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-full border pl-1.5 pr-4 text-sm font-semibold shadow-md ${TONES[tone].label}`}
           >
-            <Icon className="size-4 text-[#2259e1]" />
+            <span
+              className={`flex size-6 items-center justify-center rounded-full text-neutral-0 ${TONES[tone].solid}`}
+            >
+              <Icon className="size-3.5" />
+            </span>
             {caption}
           </span>
         </div>
@@ -321,18 +369,16 @@ function buildTimeline(root: HTMLElement) {
   gsap.set(q('[data-risk], [data-fix]'), unwritten);
   gsap.set(q('[data-scan]'), { autoAlpha: 0, y: 0 });
   gsap.set(q('[data-signature]'), { strokeDashoffset: 1, autoAlpha: 0 });
-  gsap.set(q('[data-stamp]'), { autoAlpha: 0, scale: 2.2, rotation: 14 });
+  gsap.set(q('[data-stamp]'), { autoAlpha: 0, scale: 2.2 });
   gsap.set(q('[data-ripple]'), { autoAlpha: 0 });
   gsap.set(q('[data-rail]'), { autoAlpha: 0 });
   gsap.set(q('[data-step]'), { autoAlpha: 0, x: 16 });
-  gsap.set(q('[data-link]'), { scaleY: 0, transformOrigin: 'center top' });
   gsap.set(q('[data-tick], [data-day]'), { autoAlpha: 0, scale: 0.4 });
-  gsap.set(q('[data-daily]'), { autoAlpha: 0, x: 16 });
+  gsap.set(q('[data-compliance]'), { autoAlpha: 0, x: 16 });
   gsap.set(q('[data-ask], [data-expert]'), { autoAlpha: 0, y: 8 });
   gsap.set(q('[data-cursor]'), { autoAlpha: 0, x: 420, y: 310 });
   gsap.set(q('[data-caption]'), { autoAlpha: 0, y: 8, filter: 'blur(6px)' });
   gsap.set(q('[data-caption="0"]'), { autoAlpha: 1, y: 0, filter: 'blur(0px)' });
-  gsap.set(q('[data-fill]'), { scaleX: 0, transformOrigin: 'left center' });
 
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
 
@@ -379,13 +425,9 @@ function buildTimeline(root: HTMLElement) {
   const restoreQueue = (page: number, at: number) =>
     tl.to(pages[page]!, { autoAlpha: 1, x: QUEUED.x, duration: 0.35 }, at);
 
-  const starts: number[] = [];
-
   // 1 — Draft and review with AI
   let t = 0;
-  starts.push(t);
-  tl.addLabel('scene0', t)
-    .to(tag('drafting'), shownTag, t + 0.1)
+  tl.to(tag('drafting'), shownTag, t + 0.1)
     .to(within(0, '[data-ink]'), { scaleX: 1, duration: 0.45, stagger: 0.12 }, t + 0.3)
     .to(tag('drafting'), away, t + 1.55)
     .to(tag('reviewing'), shownTag, t + 1.65);
@@ -402,20 +444,18 @@ function buildTimeline(root: HTMLElement) {
     .set(tag('fixed'), hiddenTag, t - 0.4)
     .set(within(0, '[data-scan]'), { y: 0 }, t - 0.4);
 
-  // 2 — Automated from creation to completion
-  starts.push(t);
-  tl.addLabel('scene1', t);
+  // 2 — Draft, review, sign, share
   clearQueue(2, t);
   tl.set(q('[data-rail]'), { autoAlpha: 1 }, t + 0.1).to(
     q('[data-step]'),
     { autoAlpha: 1, x: 0, duration: 0.35, stagger: 0.08 },
     t + 0.15,
   );
+  // Eight dash periods over the scene: the line reads as work flowing downward.
+  tl.to(q('[data-dash]'), { strokeDashoffset: -56, duration: 3.2, ease: 'none' }, t);
   const ticks = q('[data-tick]');
-  const links = q('[data-link]');
   steps.forEach((_, i) => {
     const at = t + 0.8 + i * 0.5;
-    if (i) tl.to(links[i - 1]!, { scaleY: 1, duration: 0.22, ease: 'power1.in' }, at - 0.25);
     tl.to(ticks[i]!, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, at);
   });
   tl.to(q('[data-rail]'), { autoAlpha: 0, x: 16, duration: 0.3 }, t + 2.9);
@@ -423,24 +463,20 @@ function buildTimeline(root: HTMLElement) {
   t = handOff(1, t + 3.15);
 
   // 3 — Sign and stamp in a blink
-  starts.push(t);
-  tl.addLabel('scene2', t)
-    .set(q('[data-signature]'), { autoAlpha: 1 }, t + 0.15)
+  tl.set(q('[data-signature]'), { autoAlpha: 1 }, t + 0.15)
     .to(q('[data-signature]'), { strokeDashoffset: 0, duration: 0.75, ease: 'power1.inOut' }, t + 0.15)
     .to(tag('signed'), shownTag, t + 0.85)
-    .to(q('[data-stamp]'), { autoAlpha: 1, scale: 1, rotation: -6, duration: 0.28, ease: 'power4.in' }, t + 1.1)
+    .to(q('[data-stamp]'), { autoAlpha: 1, scale: 1, duration: 0.28, ease: 'power4.in' }, t + 1.1)
     .to(pages[2]!, { scale: 0.965, duration: 0.07, ease: 'none' }, t + 1.38)
     .to(pages[2]!, { scale: 1, duration: 0.3, ease: 'back.out(2.5)' }, t + 1.45)
     .set(q('[data-ripple]'), { autoAlpha: 0.9, scale: 1 }, t + 1.38)
     .to(q('[data-ripple]'), { autoAlpha: 0, scale: 1.7, duration: 0.55 }, t + 1.38)
-    .to(tag('stamped'), shownTag, t + 1.5);
+    .to(tag('materai'), shownTag, t + 1.5);
   t = handOff(2, t + 2.3);
 
-  // 4 — Daily compliance reviews, experts on demand
-  starts.push(t);
-  tl.addLabel('scene3', t);
+  // 4 — Compliance checks, experts on demand
   clearQueue(0, t);
-  tl.to(q('[data-daily]'), { autoAlpha: 1, x: 0, duration: 0.35 }, t + 0.1).to(
+  tl.to(q('[data-compliance]'), { autoAlpha: 1, x: 0, duration: 0.35 }, t + 0.1).to(
     q('[data-day]'),
     { autoAlpha: 1, scale: 1, duration: 0.25, stagger: 0.14, ease: 'back.out(2)' },
     t + 0.45,
@@ -459,18 +495,11 @@ function buildTimeline(root: HTMLElement) {
     .to(within(3, '[data-fix]'), { scaleX: 1, duration: 0.5, ease: 'power2.inOut' }, t + 3.9)
     .to(tag('flagged'), away, t + 4)
     .to(tag('resolved'), shownTag, t + 4.15)
-    .to(q('[data-daily]'), { autoAlpha: 0, x: 16, duration: 0.3 }, t + 4.65);
+    .to(q('[data-compliance]'), { autoAlpha: 0, x: 16, duration: 0.3 }, t + 4.65);
   restoreQueue(0, t + 4.8);
   t = handOff(3, t + 4.9);
 
-  const fills = q('[data-fill]');
-  starts.forEach((start, i) => {
-    const end = starts[i + 1] ?? t;
-    tl.to(fills[i]!, { scaleX: 1, duration: end - start, ease: 'none' }, start);
-    if (i) tl.set(fills[i - 1]!, { scaleX: 0 }, start);
-  });
-
-  // Render every tween once in order so later jumps start from the right values.
+  // Render every tween once in order so each one records the right starting values.
   tl.progress(1, true).progress(0, true);
   return tl;
 }
@@ -481,7 +510,6 @@ export function WorkflowIllustration({ compact }: { compact?: boolean }) {
   const [reducedMotion] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   // The art is drawn at STAGE size and scaled down to the column it shares with the hero text.
   const width = compact ? 372 : 400;
@@ -499,53 +527,23 @@ export function WorkflowIllustration({ compact }: { compact?: boolean }) {
   );
 
   useEffect(() => {
-    if (!reducedMotion) timeline.current?.paused(paused || hovered);
-  }, [paused, hovered, reducedMotion]);
-
-  // When nothing is playing, show the scene's finished frame rather than its blank start.
-  const jump = (index: number) =>
-    timeline.current?.seek(reducedMotion || paused ? `done${index}` : `scene${index}`);
+    if (!reducedMotion) timeline.current?.paused(hovered);
+  }, [hovered, reducedMotion]);
 
   return (
-    <div ref={root} className="hidden shrink-0 flex-col items-center gap-2 xl:flex" style={{ width }}>
+    <div
+      ref={root}
+      aria-hidden="true"
+      className="relative hidden shrink-0 select-none xl:block"
+      style={{ width, height: STAGE.height * zoom }}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
       <div
-        aria-hidden="true"
-        className="relative select-none"
-        style={{ width, height: STAGE.height * zoom }}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ ...STAGE, transform: `scale(${zoom})` }}
       >
-        <div
-          className="absolute left-0 top-0 origin-top-left"
-          style={{ ...STAGE, transform: `scale(${zoom})` }}
-        >
-          <Illustration />
-        </div>
-      </div>
-      <div className="flex items-center gap-1">
-        {scenes.map(({ caption }, index) => (
-          <button
-            key={caption}
-            type="button"
-            onClick={() => jump(index)}
-            aria-label={`Show: ${caption}`}
-            className="group flex h-6 w-9 items-center px-0.5"
-          >
-            <span className="relative h-1 w-full overflow-hidden rounded-full bg-[#2259e1]/20 group-hover:bg-[#2259e1]/35">
-              <span data-fill className="absolute inset-0 bg-[#2259e1]" />
-            </span>
-          </button>
-        ))}
-        {!reducedMotion && (
-          <button
-            type="button"
-            onClick={() => setPaused(!paused)}
-            aria-label={paused ? 'Play animation' : 'Pause animation'}
-            className="ml-1 flex size-6 items-center justify-center rounded-full text-[#2259e1] hover:bg-[#2259e1]/10"
-          >
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-          </button>
-        )}
+        <Illustration />
       </div>
     </div>
   );

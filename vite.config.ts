@@ -10,7 +10,11 @@ const da = path.join(src, 'mock-da');
 const fromReactPdf = createRequire(createRequire(import.meta.url).resolve('react-pdf'));
 const pdfWorker = fromReactPdf.resolve('pdfjs-dist/build/pdf.worker.min.mjs');
 
+// Changes on every dev-server start; the mock AI-token balance resets when it differs.
+const serverSession = String(Date.now());
+
 export default defineConfig({
+  define: { __SERVER_SESSION__: JSON.stringify(serverSession) },
   base: './',
   plugins: [react(), tailwindcss()],
   // SuperDoc (the template editor) lazy-loads its own chunks; pre-bundling breaks them.

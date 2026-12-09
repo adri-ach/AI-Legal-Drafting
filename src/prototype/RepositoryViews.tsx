@@ -1,18 +1,15 @@
-import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  Check,
   CircleCheck,
   FilePenLine,
   FileSignature,
   MessagesSquare,
-  PenLine,
-  Send,
   ShieldCheck,
   Sparkles,
   Stamp,
   Upload,
 } from 'lucide-react';
+import { WorkflowIllustration } from './WorkflowIllustration';
 
 /**
  * Prototype views for Figma "Document-Automation" → "Onboarding" (node 1494:16994): the
@@ -83,98 +80,6 @@ function Hero({ onUpload, stacked }: { onUpload: () => void; stacked?: boolean }
         </ul>
       </div>
       <Ctas onUpload={onUpload} stacked={stacked} />
-    </div>
-  );
-}
-
-const NODE = 'rounded-[10px] border border-[#e8ecff] bg-white shadow-[0_2px_4px_rgba(0,0,0,0.07)]';
-const NODE_TITLE = 'whitespace-nowrap text-[10px] font-semibold leading-[14px] text-[#1e2a78]';
-const NODE_BODY = 'text-[9px] leading-3 text-neutral-500';
-const CONNECTOR = 'bg-[#4f63e7]';
-const DOT = 'size-[9px] rounded-full bg-[#4f63e7] ring-2 ring-[#4f63e7]/20';
-
-function Node({
-  icon,
-  tint,
-  title,
-  body,
-  className = '',
-  children,
-}: {
-  icon: ReactNode;
-  tint: string;
-  title: string;
-  body: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className={`${NODE} relative flex items-center gap-2 py-2.5 pl-3 pr-3 ${className}`}>
-      <span className={`flex size-7 shrink-0 items-center justify-center rounded-md ${tint}`}>
-        {icon}
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className={NODE_TITLE}>{title}</span>
-        <span className={NODE_BODY}>{body}</span>
-      </span>
-      {children}
-    </div>
-  );
-}
-
-/** Trigger → AI review → sign/stamp + expert review, as drawn in the app's onboarding hero. */
-function WorkflowIllustration({ compact }: { compact?: boolean }) {
-  // The empty state shares its row with the category panel, so the picture is narrower there.
-  const branch = compact ? 'w-[180px]' : 'w-[190px]';
-  return (
-    <div
-      aria-hidden="true"
-      className={`hidden shrink-0 flex-col items-center xl:flex ${compact ? 'w-[372px]' : 'w-[400px]'}`}
-    >
-      <Node
-        icon={<Upload className="size-4 text-[#4f63e7]" />}
-        tint="bg-[#eef2ff]"
-        title="Document Uploaded"
-        body="Trigger · Any file type"
-        className="w-[200px]"
-      >
-        <span className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-[#22c55e] text-white">
-          <Check className="size-2.5" strokeWidth={3} />
-        </span>
-      </Node>
-      <span className={`${CONNECTOR} h-7 w-0.5`} />
-      <span className={`${DOT} -mt-1`} />
-      <Node
-        icon={<Sparkles className="size-4 text-[#2563eb]" />}
-        tint="bg-[#eff6ff]"
-        title="AI Document Review"
-        body="Clause check · Risk flags · Summary"
-        className="mt-3 w-[218px]"
-      />
-      <span className={`${CONNECTOR} h-5 w-0.5`} />
-      <div className="relative h-5 w-[124px]">
-        <span className={`${CONNECTOR} absolute inset-x-0 top-0 h-0.5`} />
-        <span className={`${CONNECTOR} absolute left-0 top-0 h-5 w-0.5`} />
-        <span className={`${CONNECTOR} absolute right-0 top-0 h-5 w-0.5`} />
-        <span className={`${DOT} absolute -bottom-1 -left-[3.5px]`} />
-        <span className={`${DOT} absolute -bottom-1 -right-[3.5px]`} />
-      </div>
-      <div className="mt-2 flex w-full justify-between gap-3">
-        <Node
-          icon={<PenLine className="size-3.5 text-[#16a34a]" />}
-          tint="bg-[#f0fdf4]"
-          title="E-Sign + E-Materai"
-          body="Digital stamp + e-signature"
-          className={branch}
-        />
-        <Node
-          icon={<Send className="size-3.5 text-[#e11d48]" />}
-          tint="bg-[#fff1f2]"
-          title="Expert Review"
-          body="Find an expert to review"
-          className={branch}
-        />
-      </div>
     </div>
   );
 }
